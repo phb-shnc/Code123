@@ -549,8 +549,69 @@ namespace Code123.Areas.Student.Controllers
 
                 if (score >= passingScore)
                 {
+                    DateTime earnedAtUtc = DateTime.UtcNow;
+
+                    // Check whether this is the student's first completion.
+                    bool isFirstCompletion =
+                        progress.CompletedAt == null &&
+                        progress.Status != "Completed";
+
                     progress.Status = "Completed";
-                    progress.CompletedAt ??= DateTime.UtcNow;
+                    progress.CompletedAt ??= earnedAtUtc;
+
+                    int pointsEarned = 0;
+
+                    if (isFirstCompletion)
+                    {
+                        // Award 100 points for completing a lesson for the first time.
+                        pointsEarned = 100;
+
+                        _context.StudentPointHistory.Add(
+                            new StudentPointHistoryModel
+                            {
+                                UserId = userId,
+                                LessonId = lessonId,
+                                Points = 100,
+                                ActivityType = "Completed",
+                                EarnedAt = earnedAtUtc
+                            });
+                    }
+                    else
+                    {
+                        // Calculate the beginning and end of the current
+                        // Philippine calendar day using UTC timestamps.
+                        DateTime startOfPhilippineDayUtc =
+                            earnedAtUtc.AddHours(8).Date.AddHours(-8);
+
+                        DateTime startOfNextPhilippineDayUtc =
+                            startOfPhilippineDayUtc.AddDays(1);
+
+                        // Check whether the student already earned review
+                        // points for this lesson today.
+                        bool alreadyEarnedReviewPoints =
+                            await _context.StudentPointHistory.AnyAsync(p =>
+                                p.UserId == userId &&
+                                p.LessonId == lessonId &&
+                                p.ActivityType == "Reviewed" &&
+                                p.EarnedAt >= startOfPhilippineDayUtc &&
+                                p.EarnedAt < startOfNextPhilippineDayUtc);
+
+                        if (!alreadyEarnedReviewPoints)
+                        {
+                            // Award 20 points for reviewing a completed lesson.
+                            pointsEarned = 20;
+
+                            _context.StudentPointHistory.Add(
+                                new StudentPointHistoryModel
+                                {
+                                    UserId = userId,
+                                    LessonId = lessonId,
+                                    Points = 20,
+                                    ActivityType = "Reviewed",
+                                    EarnedAt = earnedAtUtc
+                                });
+                        }
+                    }
 
                     // Retrieve all lessons in this learning path.
                     var lessonIds = await _context.Lessons
@@ -563,6 +624,10 @@ namespace Code123.Areas.Student.Controllers
                         .ToListAsync();
 
                     int currentIndex = lessonIds.IndexOf(lessonId);
+
+                    string pointsMessage = pointsEarned > 0
+                        ? $" You earned {pointsEarned} points!"
+                        : " You have already earned review points for this lesson today.";
 
                     if (currentIndex >= 0 &&
                         currentIndex + 1 < lessonIds.Count)
@@ -591,12 +656,12 @@ namespace Code123.Areas.Student.Controllers
                         }
 
                         TempData["QuizResult"] =
-                            $"You passed with {score}%! The next lesson is now unlocked.";
+                            $"You passed with {score}%!{pointsMessage} The next lesson is now unlocked.";
                     }
                     else
                     {
                         TempData["QuizResult"] =
-                            $"You passed with {score}%! You completed the final lesson in this learning path.";
+                            $"You passed with {score}%!{pointsMessage} You completed the final lesson in this learning path.";
                     }
                 }
                 else

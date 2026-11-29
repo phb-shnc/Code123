@@ -1,18 +1,19 @@
-﻿
-@{
+﻿@{
     var path = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
     var active = ViewData["Active"] as string ?? "";
 
     if (path.StartsWith("/student/dashboard"))
         active = "dashboard";
     else if (path.StartsWith("/student/learningpath"))
-        active = "learning";   
+        active = "learning";
+    else if (path.StartsWith("/student/leaderboard"))
+        active = "leaderboard";
 
     var nav = new (string Key, string Label, string Href, bool Enabled)[]
     {
         ("dashboard", "Dashboard", "/Student/Dashboard", true),
         ("learning", "Learning Paths", "/Student/LearningPath", true),
-        ("leaderboard", "Leaderboard", "#", false),
+        ("leaderboard", "Leaderboard", "/Student/Leaderboard", true),
         ("profile", "My Profile", "#", false)
     };
 
@@ -88,6 +89,7 @@
         <div class="border-b border-stone-100 px-6 py-4">
             <p class="text-xs text-stone-500">Signed in as</p>
             <p class="mt-1 truncate font-semibold">@displayName</p>
+
             @if (isAdmin)
             {
                 <span class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">

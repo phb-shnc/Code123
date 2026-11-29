@@ -5,7 +5,8 @@ namespace Code123.Data
 {
     public class ApplicationDbContext : DbContext
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+            : base(options)
         {
         }
 
@@ -15,6 +16,7 @@ namespace Code123.Data
         public DbSet<LessonModel> Lessons { get; set; } = null!;
         public DbSet<ExerciseQuestionModel> ExerciseQuestions { get; set; } = null!;
         public DbSet<StudentProgressModel> StudentProgress { get; set; } = null!;
+        public DbSet<StudentPointHistoryModel> StudentPointHistory { get; set; } = null!;
 
         // Registration & Identity DB Sets
         public DbSet<User> Users => Set<User>();
@@ -23,10 +25,9 @@ namespace Code123.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Always call base when working with Identity or complex configurations
             base.OnModelCreating(modelBuilder);
 
-            // --- Learning Path Configurations ---
+            // Learning Path Configuration
             modelBuilder.Entity<LearningPathModel>(entity =>
             {
                 entity.ToTable("LearningPaths");
@@ -49,6 +50,7 @@ namespace Code123.Data
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
+            // Unit Configuration
             modelBuilder.Entity<UnitModel>(entity =>
             {
                 entity.ToTable("Units");
@@ -59,6 +61,7 @@ namespace Code123.Data
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
+            // Lesson Configuration
             modelBuilder.Entity<LessonModel>(entity =>
             {
                 entity.ToTable("Lessons", table =>
@@ -72,58 +75,75 @@ namespace Code123.Data
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
+            // Exercise Question Configuration
             modelBuilder.Entity<ExerciseQuestionModel>(entity =>
             {
                 entity.ToTable("ExerciseQuestions");
             });
 
-            // --- Registration & Identity Configurations ---
+            // User Configuration
             modelBuilder.Entity<User>(entity =>
             {
                 entity.ToTable("Users");
 
-                entity.Property(u => u.Name).IsRequired().HasMaxLength(100);
-                entity.Property(u => u.Username).IsRequired().HasMaxLength(50);
-                entity.Property(u => u.Email).IsRequired().HasMaxLength(200);
-                entity.Property(u => u.PasswordHash).IsRequired();
+                entity.Property(u => u.Name)
+                    .IsRequired()
+                    .HasMaxLength(100);
 
-                entity.HasIndex(u => u.Username).IsUnique();
-                entity.HasIndex(u => u.Email).IsUnique();
+                entity.Property(u => u.Username)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.Property(u => u.Email)
+                    .IsRequired()
+                    .HasMaxLength(200);
+
+                entity.Property(u => u.PasswordHash)
+                    .IsRequired();
+
+                entity.HasIndex(u => u.Username)
+                    .IsUnique();
+
+                entity.HasIndex(u => u.Email)
+                    .IsUnique();
             });
 
+            // Role Configuration
             modelBuilder.Entity<Role>(entity =>
             {
                 entity.ToTable("Roles");
 
-                entity.Property(r => r.RoleName).IsRequired().HasMaxLength(50);
-                entity.HasIndex(r => r.RoleName).IsUnique();
+                entity.Property(r => r.RoleName)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.HasIndex(r => r.RoleName)
+                    .IsUnique();
             });
 
-            // Many-to-many join table with composite key for Users and Roles
+            // User Role Configuration
             modelBuilder.Entity<UserRole>(entity =>
             {
-                entity.ToTable("UserRoles");
-
                 entity.HasKey(ur => new { ur.UserId, ur.RoleId });
 
                 entity.HasOne(ur => ur.User)
-                      .WithMany(u => u.UserRoles)
-                      .HasForeignKey(ur => ur.UserId)
-                      .OnDelete(DeleteBehavior.Cascade);
+                    .WithMany(u => u.UserRoles)
+                    .HasForeignKey(ur => ur.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(ur => ur.Role)
-                      .WithMany(r => r.UserRoles)
-                      .HasForeignKey(ur => ur.RoleId)
-                      .OnDelete(DeleteBehavior.Cascade);
+                    .WithMany(r => r.UserRoles)
+                    .HasForeignKey(ur => ur.RoleId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
-            // Seed default roles (Student and Admin only)
+            // Default Roles
             modelBuilder.Entity<Role>().HasData(
                 new Role { Id = 1, RoleName = "Student" },
                 new Role { Id = 2, RoleName = "Admin" }
             );
 
-            // --- Student Progress Configuration ---
+            // Student Progress Configuration
             modelBuilder.Entity<StudentProgressModel>(entity =>
             {
                 entity.ToTable("StudentProgress");
@@ -136,7 +156,6 @@ namespace Code123.Data
                 entity.Property(p => p.HighestScore)
                     .HasDefaultValue(0);
 
-                // A student can only have one progress record per lesson.
                 entity.HasIndex(p => new { p.UserId, p.LessonId })
                     .IsUnique();
 
@@ -149,6 +168,34 @@ namespace Code123.Data
                     .WithMany(l => l.StudentProgress)
                     .HasForeignKey(p => p.LessonId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Student Point History Configuration
+            modelBuilder.Entity<StudentPointHistoryModel>(entity =>
+            {
+                entity.ToTable("StudentPointHistory");
+
+                entity.Property(p => p.Points)
+                    .IsRequired();
+
+                entity.Property(p => p.ActivityType)
+                    .IsRequired()
+                    .HasMaxLength(20);
+
+                entity.Property(p => p.EarnedAt)
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                entity.HasOne(p => p.User)
+                    .WithMany()
+                    .HasForeignKey(p => p.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(p => p.Lesson)
+                    .WithMany()
+                    .HasForeignKey(p => p.LessonId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(p => new { p.UserId, p.EarnedAt });
             });
         }
     }

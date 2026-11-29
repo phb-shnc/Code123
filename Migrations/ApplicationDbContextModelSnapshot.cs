@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129104244_AddStudentProgress";
+    public override string LastMigrationId => "20261129184022_AddStudentPointHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -167,6 +167,42 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Code123.Models.StudentPointHistoryModel", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("ActivityType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime>("EarnedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<int>("LessonId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Points")
+                    .HasColumnType("int");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LessonId");
+
+                b.HasIndex("UserId", "EarnedAt");
+
+                b.ToTable("StudentPointHistory");
+            });
+
         modelBuilder.Entity("Code123.Models.StudentProgressModel", b =>
             {
                 var id = b.Property<int>("Id")
@@ -308,6 +344,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("UnitsModel");
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentPointHistoryModel", b =>
+            {
+                b.HasOne("Code123.Models.LessonModel", "Lesson")
+                    .WithMany()
+                    .HasForeignKey("LessonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Code123.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Lesson");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Code123.Models.StudentProgressModel", b =>
