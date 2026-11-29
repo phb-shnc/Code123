@@ -168,14 +168,15 @@ namespace Code123.Controllers
                 new AuthenticationProperties { IsPersistent = true });
         }
 
+
         private IActionResult RedirectByRole(bool isAdmin, bool isStudent)
         {
+            // Admin takes priority when an account has both roles.
             if (isAdmin)
             {
-                return RedirectToAction("Index", "Home");
+                return Redirect("/Admin/Dashboard");
             }
 
-            // Students can still go directly to their dashboard or home
             if (isStudent)
             {
                 return Redirect("/Student/Dashboard");
@@ -184,5 +185,5 @@ namespace Code123.Controllers
             return RedirectToAction("Index", "Home");
         }
     }
-    
+
 }

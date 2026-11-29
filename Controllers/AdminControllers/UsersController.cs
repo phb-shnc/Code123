@@ -23,23 +23,44 @@ namespace Code123.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            // Fetch database entities and map them to UserModel for the view
-            var users = await _context.Users
-                .Include(u => u.UserRoles)
-                    .ThenInclude(ur => ur.Role) // Assuming navigation properties exist
+            // Retrieve all registered accounts and their roles.
+            var registeredUsers = await _context.Users
                 .AsNoTracking()
-                .Select(u => new UserModel
-                {
-                    Id = u.Id,
-                    Name = u.Name,
-                    Username = u.Username,
-                    Email = u.Email,
-                    // Pulling the first role name or default to Student if none assigned
-                    Role = u.UserRoles.Select(ur => ur.Role.RoleName).FirstOrDefault() ?? UserRoles.Student
-                })
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                .OrderBy(u => u.Name)
                 .ToListAsync();
 
-            return View(V + "Index.cshtml", users);
+            // Assign each account only one display role.
+            // Admin takes priority over Student.
+            var users = registeredUsers.Select(user =>
+            {
+                var roles = user.UserRoles
+                    .Where(ur => ur.Role != null)
+                    .Select(ur => ur.Role.RoleName)
+                    .Distinct()
+                    .ToList();
+
+                string displayRole;
+
+                if (roles.Contains(UserRoles.Admin))
+                    displayRole = UserRoles.Admin;
+                else if (roles.Contains(UserRoles.Student))
+                    displayRole = UserRoles.Student;
+                else
+                    displayRole = "Unassigned";
+
+                return new UserModel
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Username = user.Username,
+                    Email = user.Email,
+                    Role = displayRole
+                };
+            }).ToList();
+
+            return View("~/Views/Admin/Users/Index.cshtml", users);
         }
 
         [HttpPost]
