@@ -1,0 +1,154 @@
+﻿
+@model Code123.Models.StudentLessonMapViewModel
+
+@{
+    ViewData["Title"] = Model.LearningPathTitle;
+    ViewData["Active"] = "learning";
+    Layout = "~/Views/Student/Shared/_StudentLayout.cshtml";
+
+    var units = Model.Lessons
+        .GroupBy(lesson => new
+        {
+            lesson.UnitOrderIndex,
+            lesson.UnitTitle
+        })
+        .OrderBy(group => group.Key.UnitOrderIndex);
+}
+
+<a asp-area="Student"
+   asp-controller="LearningPath"
+   asp-action="Index"
+   class="text-sm font-medium text-brand-700 hover:text-brand-800">
+    &larr; Back to Learning Paths
+</a>
+
+<section class="mt-5">
+    <p class="text-sm font-medium text-brand-700">
+        YOUR LEARNING PATH
+    </p>
+
+    <h1 class="mt-2 text-2xl font-bold sm:text-3xl">
+        @Model.LearningPathTitle
+    </h1>
+
+    <p class="mt-2 text-stone-600">
+        Complete each lesson in order to unlock the next one.
+    </p>
+</section>
+
+<section class="mt-8 space-y-6">
+    @if (!Model.Lessons.Any())
+    {
+        <div class="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center">
+            <h2 class="font-semibold">No lessons available</h2>
+
+            <p class="mt-2 text-sm text-stone-500">
+                Lessons for this learning path have not been added yet.
+            </p>
+        </div>
+    }
+    else
+    {
+        @foreach (var unit in units)
+        {
+            <div class="overflow-hidden rounded-xl border border-stone-200 bg-white">
+
+                <div class="border-b border-stone-200 bg-stone-50 px-5 py-4">
+                    <p class="text-xs font-medium text-stone-500">
+                        UNIT @unit.Key.UnitOrderIndex
+                    </p>
+
+                    <h2 class="mt-1 font-bold">
+                        @unit.Key.UnitTitle
+                    </h2>
+                </div>
+
+                <div class="divide-y divide-stone-100">
+                    @foreach (var lesson in unit.OrderBy(l => l.LessonId))
+                    {
+                        <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full
+                                    @(lesson.Status == "Completed"
+                                        ? "bg-green-100 text-green-700"
+                                        : lesson.Status == "Available"
+                                            ? "bg-brand-50 text-brand-700"
+                                            : "bg-stone-100 text-stone-400")">
+
+                                    @if (lesson.Status == "Completed")
+                                    {
+                                        <span>&#10003;</span>
+                                    }
+                                    else if (lesson.Status == "Available")
+                                    {
+                                        <span>@lesson.UnitOrderIndex</span>
+                                    }
+                                    else
+                                    {
+                                        <span>&#128274;</span>
+                                    }
+                                </div>
+
+                                <div>
+                                    <h3 class="font-semibold">
+                                        @lesson.LessonTitle
+                                    </h3>
+
+                                    @if (lesson.Status == "Completed")
+                                    {
+                                        <p class="mt-1 text-xs text-stone-500">
+                                            Highest score: @lesson.HighestScore%
+                                        </p>
+                                    }
+                                    else if (lesson.Status == "Available")
+                                    {
+                                        <p class="mt-1 text-xs text-brand-700">
+                                            Ready to start
+                                        </p>
+                                    }
+                                    else
+                                    {
+                                        <p class="mt-1 text-xs text-stone-500">
+                                            Complete the previous lesson to unlock this.
+                                        </p>
+                                    }
+                                </div>
+                            </div>
+
+                            <div>
+                                @if (lesson.Status == "Completed")
+                                {
+                                    <a asp-area="Student"
+                                       asp-controller="LearningPath"
+                                       asp-action="Study"
+                                       asp-route-id="@lesson.LessonId"
+                                       class="rounded-md bg-green-100 px-4 py-2 text-xs font-medium text-green-700 hover:bg-green-200">
+                                        Review Lesson
+                                    </a>
+                                }
+                                else if (lesson.Status == "Available")
+                                {
+                                    <a asp-area="Student"
+                                       asp-controller="LearningPath"
+                                       asp-action="Study"
+                                       asp-route-id="@lesson.LessonId"
+                                       class="rounded-md bg-brand-700 px-4 py-2 text-xs font-medium text-white hover:bg-brand-800">
+                                        Start Lesson
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-500">
+                                        Locked
+                                    </span>
+                                }
+                            </div>
+
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

@@ -1,0 +1,185 @@
+﻿
+@{
+    var path = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
+    var active = ViewData["Active"] as string ?? "";
+
+    if (path.StartsWith("/student/dashboard"))
+        active = "dashboard";
+    else if (path.StartsWith("/student/learningpath"))
+        active = "learning";   
+
+    var nav = new (string Key, string Label, string Href, bool Enabled)[]
+    {
+        ("dashboard", "Dashboard", "/Student/Dashboard", true),
+        ("learning", "Learning Paths", "/Student/LearningPath", true),
+        ("leaderboard", "Leaderboard", "#", false),
+        ("profile", "My Profile", "#", false)
+    };
+
+    var displayName = User.FindFirst("FullName")?.Value
+        ?? User.Identity?.Name
+        ?? "Student";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] ?? "Student") - CodeQuest</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Hanken Grotesk"', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef7f5',
+                            100: '#d5ece7',
+                            600: '#1f7a6d',
+                            700: '#17625a',
+                            800: '#124d47'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="min-h-screen bg-stone-50 font-sans text-stone-800 antialiased">
+
+    <!-- Mobile Header -->
+    <header class="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 md:hidden">
+        <span class="font-bold text-brand-800">CodeQuest</span>
+
+        <button type="button"
+                id="navToggle"
+                aria-label="Toggle navigation"
+                aria-controls="sidebar"
+                class="rounded-md p-2 text-stone-600 hover:bg-stone-100">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                 stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            </svg>
+        </button>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+           class="fixed inset-y-0 left-0 z-30 flex w-64 -translate-x-full flex-col border-r border-stone-200 bg-white transition-transform md:translate-x-0">
+
+        <div class="border-b border-stone-100 px-6 py-5">
+            <div class="text-xl font-bold text-brand-800">CodeQuest</div>
+            <p class="mt-1 text-xs text-stone-500">Student Portal</p>
+        </div>
+
+        <div class="border-b border-stone-100 px-6 py-4">
+            <p class="text-xs text-stone-500">Signed in as</p>
+            <p class="mt-1 truncate font-semibold">@displayName</p>
+            <span class="mt-1 inline-block rounded-full bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700">
+                Student
+            </span>
+        </div>
+
+        <nav class="flex-1 space-y-1 px-3 py-4" aria-label="Student navigation">
+            @foreach (var item in nav)
+            {
+                if (item.Enabled)
+                {
+                    <a href="@item.Href"
+                       class="flex items-center gap-3 rounded-md px-3 py-2 text-sm @(active == item.Key ? "bg-brand-50 font-semibold text-brand-800" : "text-stone-600 hover:bg-stone-100")"
+                       aria-current="@(active == item.Key ? "page" : null)">
+                        @item.Label
+                    </a>
+                }
+                else
+                {
+                    <span title="This section is not available yet."
+                          aria-disabled="true"
+                          class="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-2 text-sm text-stone-400">
+                        @item.Label
+                        <span class="text-xs">Coming soon</span>
+                    </span>
+                }
+            }
+        </nav>
+
+        <div class="border-t border-stone-200 p-3">
+            <button type="button"
+                    id="logoutTrigger"
+                    class="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
+                Log out
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="md:pl-64">
+        <div class="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Logout Confirmation -->
+    <dialog id="logoutDialog"
+            class="w-[calc(100%-2rem)] max-w-md rounded-xl p-0 shadow-xl backdrop:bg-stone-900/40">
+
+        <div class="p-6">
+            <h2 class="text-lg font-bold">Log out?</h2>
+
+            <p class="mt-2 text-sm text-stone-600">
+                Are you sure you want to log out of your account?
+            </p>
+
+            <div class="mt-6 flex justify-end gap-3">
+                <button type="button"
+                        id="cancelLogout"
+                        class="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50">
+                    No, stay
+                </button>
+
+                <form method="post" action="/Auth/Logout">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit"
+                            class="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+                        Yes, log out
+                    </button>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        const navToggle = document.getElementById("navToggle");
+        const sidebar = document.getElementById("sidebar");
+
+        navToggle?.addEventListener("click", function () {
+            sidebar.classList.toggle("-translate-x-full");
+        });
+
+        const logoutDialog = document.getElementById("logoutDialog");
+
+        document.getElementById("logoutTrigger").addEventListener("click", function () {
+            logoutDialog.showModal();
+        });
+
+        document.getElementById("cancelLogout").addEventListener("click", function () {
+            logoutDialog.close();
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

@@ -17,6 +17,9 @@ namespace Code123.Models
 
         public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 
+        public ICollection<StudentProgressModel> StudentProgress { get; set; }
+            = new List<StudentProgressModel>();
+
         [NotMapped]
         public IEnumerable<string> RolesList => UserRoles?
             .Where(ur => ur.Role != null)

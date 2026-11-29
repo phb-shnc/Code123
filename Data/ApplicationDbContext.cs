@@ -14,6 +14,7 @@ namespace Code123.Data
         public DbSet<UnitModel> Units { get; set; } = null!;
         public DbSet<LessonModel> Lessons { get; set; } = null!;
         public DbSet<ExerciseQuestionModel> ExerciseQuestions { get; set; } = null!;
+        public DbSet<StudentProgressModel> StudentProgress { get; set; } = null!;
 
         // Registration & Identity DB Sets
         public DbSet<User> Users => Set<User>();
@@ -121,6 +122,34 @@ namespace Code123.Data
                 new Role { Id = 1, RoleName = "Student" },
                 new Role { Id = 2, RoleName = "Admin" }
             );
+
+            // --- Student Progress Configuration ---
+            modelBuilder.Entity<StudentProgressModel>(entity =>
+            {
+                entity.ToTable("StudentProgress");
+
+                entity.Property(p => p.Status)
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasDefaultValue("Locked");
+
+                entity.Property(p => p.HighestScore)
+                    .HasDefaultValue(0);
+
+                // A student can only have one progress record per lesson.
+                entity.HasIndex(p => new { p.UserId, p.LessonId })
+                    .IsUnique();
+
+                entity.HasOne(p => p.User)
+                    .WithMany(u => u.StudentProgress)
+                    .HasForeignKey(p => p.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(p => p.Lesson)
+                    .WithMany(l => l.StudentProgress)
+                    .HasForeignKey(p => p.LessonId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
         }
     }
 }

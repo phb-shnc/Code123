@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261124161054_AddUsernameAndRBAC";
+    public override string LastMigrationId => "20261129104244_AddStudentProgress";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -167,6 +167,45 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Code123.Models.StudentProgressModel", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("HighestScore")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<int>("LessonId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("Locked");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LessonId");
+
+                b.HasIndex("UserId", "LessonId")
+                    .IsUnique();
+
+                b.ToTable("StudentProgress");
+            });
+
         modelBuilder.Entity("Code123.Models.UnitModel", b =>
             {
                 var id = b.Property<int>("Id")
@@ -271,6 +310,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("UnitsModel");
             });
 
+        modelBuilder.Entity("Code123.Models.StudentProgressModel", b =>
+            {
+                b.HasOne("Code123.Models.LessonModel", "Lesson")
+                    .WithMany("StudentProgress")
+                    .HasForeignKey("LessonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Code123.Models.User", "User")
+                    .WithMany("StudentProgress")
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Lesson");
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("Code123.Models.UnitModel", b =>
             {
                 b.HasOne("Code123.Models.LearningPathModel", "LearningPathsModel")
@@ -309,6 +367,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Code123.Models.LessonModel", b =>
             {
                 b.Navigation("ExerciseQuestions");
+
+                b.Navigation("StudentProgress");
             });
 
         modelBuilder.Entity("Code123.Models.Role", b =>
@@ -323,6 +383,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Code123.Models.User", b =>
             {
+                b.Navigation("StudentProgress");
+
                 b.Navigation("UserRoles");
             });
 #pragma warning restore 612, 618
