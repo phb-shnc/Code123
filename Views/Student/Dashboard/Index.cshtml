@@ -1,4 +1,6 @@
 
+@model Code123.Models.StudentDashboardViewModel
+
 @{
     ViewData["Title"] = "Dashboard";
     ViewData["Active"] = "dashboard";
@@ -10,7 +12,9 @@
 }
 
 <section class="rounded-xl border border-stone-200 bg-white p-6 sm:p-8">
-    <p class="text-sm font-medium text-brand-700">STUDENT DASHBOARD</p>
+    <p class="text-sm font-medium text-brand-700">
+        STUDENT DASHBOARD
+    </p>
 
     <h1 class="mt-2 text-2xl font-bold sm:text-3xl">
         Welcome back, @displayName!
@@ -18,33 +22,167 @@
 
     <p class="mt-3 max-w-2xl text-stone-600">
         Ready to continue your programming journey?
-        Explore lessons, practice what you learn, and track your progress.
+        Explore your learning paths, complete lessons, and improve your skills.
     </p>
+
+    <a asp-area="Student"
+       asp-controller="LearningPath"
+       asp-action="Index"
+       class="mt-5 inline-block rounded-md bg-brand-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800">
+        Explore Learning Paths
+    </a>
 </section>
 
-<section class="mt-8" aria-labelledby="learning-heading">
-    <h2 id="learning-heading" class="text-lg font-semibold">
-        Your learning journey
+<section class="mt-8" aria-labelledby="overview-heading">
+    <h2 id="overview-heading" class="text-lg font-semibold">
+        Your learning overview
     </h2>
 
-    <div class="mt-4 rounded-xl border border-stone-200 bg-white p-6 sm:p-8">
-        <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"
-                 stroke="currentColor" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-            </svg>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <div class="rounded-xl border border-stone-200 bg-white p-5">
+            <p class="text-sm text-stone-500">
+                Published Learning Paths
+            </p>
+
+            <p class="mt-3 text-3xl font-bold text-stone-800">
+                @Model.PublishedLearningPathCount
+            </p>
+
+            <p class="mt-1 text-xs text-stone-500">
+                Available to explore
+            </p>
         </div>
 
-        <h3 class="mt-4 text-lg font-semibold">Start learning with CodeQuest</h3>
+        <div class="rounded-xl border border-stone-200 bg-white p-5">
+            <p class="text-sm text-stone-500">
+                Completed Lessons
+            </p>
 
-        <p class="mt-2 max-w-xl text-sm text-stone-600">
-            Your available learning paths, completed lessons, and learning
-            progress will appear here.
-        </p>
+            <p class="mt-3 text-3xl font-bold text-green-700">
+                @Model.CompletedLessonCount
+            </p>
 
-        <p class="mt-4 text-xs font-medium text-brand-700">
-            Learning Paths section is coming next.
-        </p>
+            <p class="mt-1 text-xs text-stone-500">
+                Successfully completed
+            </p>
+        </div>
+
+        <div class="rounded-xl border border-stone-200 bg-white p-5">
+            <p class="text-sm text-stone-500">
+                Available Lessons
+            </p>
+
+            <p class="mt-3 text-3xl font-bold text-brand-700">
+                @Model.AvailableLessonCount
+            </p>
+
+            <p class="mt-1 text-xs text-stone-500">
+                Ready for you to continue
+            </p>
+        </div>
+
+    </div>
+</section>
+
+<section class="mt-8" aria-labelledby="paths-heading">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 id="paths-heading" class="text-lg font-semibold">
+                Your learning paths
+            </h2>
+
+            <p class="mt-1 text-sm text-stone-500">
+                Track your progress and continue learning.
+            </p>
+        </div>
+
+        <a asp-area="Student"
+           asp-controller="LearningPath"
+           asp-action="Index"
+           class="text-sm font-medium text-brand-700 hover:text-brand-800">
+            View all paths &rarr;
+        </a>
+    </div>
+
+    <div class="mt-4 space-y-4">
+
+        @if (!Model.LearningPaths.Any())
+        {
+            <div class="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center">
+                <h3 class="font-semibold text-stone-800">
+                    No learning paths available
+                </h3>
+
+                <p class="mt-2 text-sm text-stone-500">
+                    Published learning paths will appear here when they become available.
+                </p>
+            </div>
+        }
+        else
+        {
+            @foreach (var path in Model.LearningPaths)
+            {
+                var progressPercentage = path.TotalLessons > 0
+                    ? (int)Math.Round(
+                        path.CompletedLessons * 100.0 / path.TotalLessons)
+                    : 0;
+
+                <div class="rounded-xl border border-stone-200 bg-white p-5 sm:p-6">
+
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-semibold text-stone-800">
+                                @path.Title
+                            </h3>
+
+                            <p class="mt-1 text-xs font-medium text-stone-500">
+                                @path.Level
+                            </p>
+                        </div>
+
+                        <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
+                            @path.CompletedLessons / @path.TotalLessons lessons completed
+                        </span>
+                    </div>
+
+                    <div class="mt-5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-medium text-stone-600">
+                                Learning progress
+                            </span>
+
+                            <span class="font-semibold text-stone-700">
+                                @progressPercentage%
+                            </span>
+                        </div>
+
+                        <div class="mt-2 h-2 overflow-hidden rounded-full bg-stone-100">
+                            <div class="h-full rounded-full bg-brand-700"
+                                 style="width: @progressPercentage%">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-xs text-stone-500">
+                            @path.AvailableLessons lesson(s) available to continue
+                        </div>
+
+                        <a asp-area="Student"
+                           asp-controller="LearningPath"
+                           asp-action="Lessons"
+                           asp-route-id="@path.LearningPathId"
+                           class="rounded-md bg-brand-700 px-4 py-2 text-xs font-medium text-white hover:bg-brand-800">
+                            @(path.CompletedLessons == path.TotalLessons && path.TotalLessons > 0
+                                ? "Review Lessons"
+                                : "Continue Learning")
+                        </a>
+                    </div>
+
+                </div>
+            }
+        }
+
     </div>
 </section>
