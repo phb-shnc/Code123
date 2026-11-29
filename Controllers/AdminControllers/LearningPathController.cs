@@ -11,6 +11,7 @@ namespace Code123.Areas.Admin.Controllers
     public class LearningPathsController : Controller
     {
         private readonly ApplicationDbContext _context;
+
         private const string V = "~/Views/Admin/LearningPath/";
 
         public LearningPathsController(ApplicationDbContext context)
@@ -18,10 +19,11 @@ namespace Code123.Areas.Admin.Controllers
             _context = context;
         }
 
-        // Display all learning paths.
-        public async Task<IActionResult> Index()
+        // Retrieve all learning paths for the index page.
+        private async Task<List<LearningPathListItemViewModel>>
+            GetLearningPathsAsync()
         {
-            var paths = await _context.LearningPaths
+            return await _context.LearningPaths
                 .AsNoTracking()
                 .OrderBy(path => path.DisplayOrder)
                 .ThenBy(path => path.Title)
@@ -33,33 +35,52 @@ namespace Code123.Areas.Admin.Controllers
                     Level = path.Level,
                     Status = path.Status,
                     DisplayOrder = path.DisplayOrder,
+
                     UnitCount = path.UnitsModel.Count(),
+
                     LessonCount = path.UnitsModel
                         .SelectMany(unit => unit.LessonsModel)
                         .Count(),
+
                     StudentCount = null
                 })
                 .ToListAsync();
+        }
+
+        // Display all learning paths.
+        public async Task<IActionResult> Index(bool create = false)
+        {
+            ViewBag.OpenModal = create;
+            ViewBag.ModalIsEdit = false;
+
+            var paths = await GetLearningPathsAsync();
 
             return View(V + "Index.cshtml", paths);
         }
 
-        // Create and edit happen in the modal on the Index page.
+        // Open the create modal.
         [HttpGet]
-        public IActionResult Create() => RedirectToAction(nameof(Index), new { create = true });
+        public IActionResult Create()
+        {
+            return RedirectToAction(nameof(Index), new { create = true });
+        }
 
+        // Open the learning paths page.
         [HttpGet]
-        public IActionResult Edit(int id) => RedirectToAction(nameof(Index));
+        public IActionResult Edit(int id)
+        {
+            return RedirectToAction(nameof(Index));
+        }
 
         // Create or update a learning path.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Save(LearningPathFormModel model)
         {
+            // Return to the same index view when validation fails.
             if (!ModelState.IsValid)
             {
-                TempData["Error"] = "Please provide valid learning path information.";
-                return RedirectToAction(nameof(Index));
+                return await ReturnToIndexWithModal(model);
             }
 
             LearningPathModel? path;
@@ -67,6 +88,7 @@ namespace Code123.Areas.Admin.Controllers
             if (model.Id == 0)
             {
                 path = new LearningPathModel();
+
                 _context.LearningPaths.Add(path);
             }
             else
@@ -93,10 +115,29 @@ namespace Code123.Areas.Admin.Controllers
             }
             catch (DbUpdateException)
             {
-                TempData["Error"] = "The learning path could not be saved.";
+                // Keep the entered values and display the error in the modal.
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The learning path could not be saved. Please check your information and try again."
+                );
+
+                return await ReturnToIndexWithModal(model);
             }
 
+            // Redirect only after a successful save.
             return RedirectToAction(nameof(Index));
+        }
+
+        // Return the index page with the create/edit modal open.
+        private async Task<IActionResult> ReturnToIndexWithModal(
+            LearningPathFormModel model)
+        {
+            ViewBag.OpenModal = true;
+            ViewBag.ModalIsEdit = model.Id != 0;
+
+            var paths = await GetLearningPathsAsync();
+
+            return View(V + "Index.cshtml", paths);
         }
 
         // Delete a learning path.
@@ -114,7 +155,9 @@ namespace Code123.Areas.Admin.Controllers
 
             if (hasUnits)
             {
-                TempData["Error"] = "This learning path cannot be deleted because it still contains units.";
+                TempData["Error"] =
+                    "This learning path cannot be deleted because it still contains units.";
+
                 return RedirectToAction(nameof(Index));
             }
 
@@ -123,11 +166,14 @@ namespace Code123.Areas.Admin.Controllers
             try
             {
                 await _context.SaveChangesAsync();
-                TempData["Success"] = "Learning path deleted successfully.";
+
+                TempData["Success"] =
+                    "Learning path deleted successfully.";
             }
             catch (DbUpdateException)
             {
-                TempData["Error"] = "The learning path could not be deleted.";
+                TempData["Error"] =
+                    "The learning path could not be deleted.";
             }
 
             return RedirectToAction(nameof(Index));

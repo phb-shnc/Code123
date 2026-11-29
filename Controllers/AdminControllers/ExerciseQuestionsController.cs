@@ -1,5 +1,4 @@
-﻿
-using Code123.Controllers;
+﻿using Code123.Controllers;
 using Code123.Data;
 using Code123.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +14,8 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
     : CrudController<ExerciseQuestionModel>(context)
 {
     protected override string DisplayName => "Exercise question";
+
+    protected override bool UseModalForInvalid => true;
 
     protected override IQueryable<ExerciseQuestionModel> GetQuery() =>
         DbSet.AsNoTracking()

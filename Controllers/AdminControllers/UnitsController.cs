@@ -14,6 +14,8 @@ public class UnitsController(ApplicationDbContext context) : CrudController<Unit
 {
     protected override string DisplayName => "Unit";
 
+    protected override bool UseModalForInvalid => true;
+
     protected override IQueryable<UnitModel> GetQuery() =>
         DbSet.AsNoTracking()
             .Include(u => u.LearningPathsModel)

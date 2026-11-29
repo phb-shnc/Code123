@@ -1,5 +1,4 @@
-﻿
-using Code123.Controllers;
+﻿using Code123.Controllers;
 using Code123.Data;
 using Code123.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -11,9 +10,13 @@ namespace Code123.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = "Admin")]
-public class LessonsController(ApplicationDbContext context) : CrudController<LessonModel>(context)
+public class LessonsController(ApplicationDbContext context)
+    : CrudController<LessonModel>(context)
 {
     protected override string DisplayName => "Lesson";
+
+    // Reopen the modal when Create or Edit validation fails.
+    protected override bool UseModalForInvalid => true;
 
     protected override IQueryable<LessonModel> GetQuery() =>
         DbSet.AsNoTracking()
@@ -45,7 +48,9 @@ public class LessonsController(ApplicationDbContext context) : CrudController<Le
             model.UnitId);
     }
 
-    protected override async Task ValidateAsync(LessonModel model, int? id)
+    protected override async Task ValidateAsync(
+        LessonModel model,
+        int? id)
     {
         if (!await Context.Units.AnyAsync(u => u.Id == model.UnitId))
         {
@@ -55,7 +60,9 @@ public class LessonsController(ApplicationDbContext context) : CrudController<Le
         }
     }
 
-    protected override void Apply(LessonModel existing, LessonModel model)
+    protected override void Apply(
+        LessonModel existing,
+        LessonModel model)
     {
         existing.UnitId = model.UnitId;
         existing.Title = model.Title;
@@ -66,6 +73,7 @@ public class LessonsController(ApplicationDbContext context) : CrudController<Le
     public override async Task<IActionResult> Index()
     {
         await PopulateLookupsAsync(new LessonModel());
+
         return await base.Index();
     }
 }
