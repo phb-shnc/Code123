@@ -8,13 +8,15 @@
         active = "learning";
     else if (path.StartsWith("/student/leaderboard"))
         active = "leaderboard";
+    else if (path.StartsWith("/student/profile"))
+        active = "profile";
 
     var nav = new (string Key, string Label, string Href, bool Enabled)[]
     {
         ("dashboard", "Dashboard", "/Student/Dashboard", true),
         ("learning", "Learning Paths", "/Student/LearningPath", true),
         ("leaderboard", "Leaderboard", "/Student/Leaderboard", true),
-        ("profile", "My Profile", "#", false)
+        ("profile", "My Profile", "/Student/Profile", true)
     };
 
     var displayName = User.FindFirst("FullName")?.Value
