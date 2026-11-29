@@ -1,4 +1,5 @@
-﻿namespace Code123.Models
+﻿
+namespace Code123.Models
 {
     public class StudentLessonStudyViewModel
     {
@@ -15,6 +16,8 @@
         public string Content { get; set; } = string.Empty;
 
         public List<StudentQuizQuestionViewModel> Questions { get; set; } = [];
+
+        public int QuestionCount { get; set; }
     }
 
     public class StudentQuizQuestionViewModel
@@ -24,5 +27,39 @@
         public string QuestionText { get; set; } = string.Empty;
 
         public List<string> Options { get; set; } = [];
+    }
+
+    public class StudentQuizPageViewModel
+    {
+        public int LessonId { get; set; }
+
+        public int LearningPathId { get; set; }
+
+        public string LearningPathTitle { get; set; } = string.Empty;
+
+        public string UnitTitle { get; set; } = string.Empty;
+
+        public string LessonTitle { get; set; } = string.Empty;
+
+        public int QuestionId { get; set; }
+
+        public string QuestionText { get; set; } = string.Empty;
+
+        public List<string> Options { get; set; } = [];
+
+        public int QuestionIndex { get; set; }
+
+        public int TotalQuestions { get; set; }
+
+        public string? SelectedAnswer { get; set; }
+
+        // Indicates whether the student has submitted this answer.
+        public bool IsAnswerChecked { get; set; }
+
+        // Indicates whether the submitted answer is correct.
+        public bool IsCorrect { get; set; }
+
+        // Only populated after the answer has been checked.
+        public string? CorrectAnswer { get; set; }
     }
 }

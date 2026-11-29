@@ -1,4 +1,5 @@
-﻿@model Code123.Models.StudentLessonStudyViewModel
+﻿
+@model Code123.Models.StudentLessonStudyViewModel
 
 @{
     ViewData["Title"] = Model.LessonTitle;
@@ -28,8 +29,7 @@
     </h1>
 
     <p class="mt-3 text-stone-600">
-        Read the lesson carefully and review the examples.
-        You can return to your lesson map whenever you're ready.
+        Read the lesson carefully before proceeding to the questions.
     </p>
 </section>
 
@@ -48,93 +48,43 @@
 }
 
 <section class="mt-8 rounded-xl border border-stone-200 bg-white p-6 sm:p-8">
-    <h2 class="text-lg font-bold">Lesson Content</h2>
+    <h2 class="text-lg font-bold">
+        Lesson Content
+    </h2>
 
     <div class="mt-5 whitespace-pre-line break-words text-sm leading-8 text-stone-700">@Model.Content</div>
 </section>
 
-<section class="mt-8 rounded-xl border border-stone-200 bg-white p-6 sm:p-8">
-    <div>
-        <h2 class="text-xl font-bold">Lesson Quiz</h2>
+<section class="mt-6 rounded-xl border border-stone-200 bg-white p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h2 class="font-semibold text-stone-800">
+                Ready to test your knowledge?
+            </h2>
 
-        <p class="mt-2 text-sm text-stone-500">
-            Answer the following questions to complete this lesson.
-            Select one answer for each question.
-        </p>
-    </div>
-
-    @if (!Model.Questions.Any())
-    {
-        <div class="mt-6 rounded-lg border border-dashed border-stone-300 p-6 text-center">
-            <h3 class="font-semibold text-stone-700">
-                No quiz questions available
-            </h3>
-
-            <p class="mt-2 text-sm text-stone-500">
-                Quiz questions for this lesson have not been added yet.
+            <p class="mt-1 text-sm text-stone-500">
+                @Model.QuestionCount question(s) are available for this lesson.
             </p>
         </div>
-    }
-    else
-    {
-        <form asp-area="Student"
-              asp-controller="LearningPath"
-              asp-action="SubmitQuiz"
-              method="post"
-              class="mt-6">
 
-            <input type="hidden"
-                   name="lessonId"
-                   value="@Model.LessonId" />
-
-            <div class="space-y-6">
-                @for (int i = 0; i < Model.Questions.Count; i++)
-                {
-                    var question = Model.Questions[i];
-
-                    <fieldset class="rounded-lg border border-stone-200 p-5">
-                        <legend class="px-1 font-semibold text-stone-800">
-                            Question @(i + 1)
-                        </legend>
-
-                        <p class="mt-2 text-sm leading-6 text-stone-700">
-                            @question.QuestionText
-                        </p>
-
-                        <div class="mt-4 space-y-3">
-                            @for (int j = 0; j < question.Options.Count; j++)
-                            {
-                                var option = question.Options[j];
-                                var inputId = $"question-{question.QuestionId}-option-{j}";
-
-                                <label for="@inputId"
-                                       class="flex cursor-pointer items-center gap-3 rounded-lg border border-stone-200 p-3 hover:bg-stone-50">
-
-                                    <input id="@inputId"
-                                           type="radio"
-                                           name="answers[@question.QuestionId]"
-                                           value="@option"
-                                           required
-                                           class="h-4 w-4 accent-blue-700" />
-
-                                    <span class="text-sm text-stone-700">
-                                        @option
-                                    </span>
-                                </label>
-                            }
-                        </div>
-                    </fieldset>
-                }
-            </div>
-
-            <div class="mt-8 flex justify-end">
-                <button type="submit"
-                        class="rounded-md bg-brand-700 px-6 py-3 text-sm font-medium text-white hover:bg-brand-800">
-                    Submit Quiz
-                </button>
-            </div>
-        </form>
-    }
+        @if (Model.QuestionCount > 0)
+        {
+            <a asp-area="Student"
+               asp-controller="LearningPath"
+               asp-action="Question"
+               asp-route-lessonId="@Model.LessonId"
+               asp-route-questionIndex="0"
+               class="rounded-md bg-brand-700 px-5 py-3 text-sm font-medium text-white hover:bg-brand-800">
+                Proceed to Questions
+            </a>
+        }
+        else
+        {
+            <span class="rounded-md bg-stone-100 px-4 py-2 text-sm text-stone-500">
+                No questions available
+            </span>
+        }
+    </div>
 </section>
 
 <div class="mt-6">

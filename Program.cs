@@ -13,6 +13,16 @@ namespace Code123
             // Add services to the container.
             builder.Services.AddControllersWithViews();
 
+            // Configure session for storing quiz answers.
+            builder.Services.AddDistributedMemoryCache();
+
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(30);
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
+
             // Configure Entity Framework and SQL Server
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -41,7 +51,10 @@ namespace Code123
             app.UseHttpsRedirection();
             app.UseRouting();
 
-            // Authentication must come BEFORE Authorization
+            // Enable session before authentication and authorization.
+            app.UseSession();
+
+            // Authentication must come BEFORE Authorization.
             app.UseAuthentication();
             app.UseAuthorization();
 

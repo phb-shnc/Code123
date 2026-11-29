@@ -48,7 +48,6 @@ namespace Code123.Areas.Student.Controllers
             if (learningPath == null)
                 return NotFound();
 
-            // Identify the currently logged-in account.
             if (!int.TryParse(
                 User.FindFirstValue(ClaimTypes.NameIdentifier),
                 out int userId))
@@ -56,7 +55,6 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            // Retrieve and order all lessons in this learning path.
             var lessons = await _context.Lessons
                 .AsNoTracking()
                 .Where(lesson =>
@@ -79,7 +77,6 @@ namespace Code123.Areas.Student.Controllers
 
             if (lessonIds.Any())
             {
-                // Get existing progress for this student and these lessons.
                 var existingProgress = await _context.StudentProgress
                     .Where(progress =>
                         progress.UserId == userId &&
@@ -92,7 +89,6 @@ namespace Code123.Areas.Student.Controllers
 
                 bool isFirstVisit = existingProgress.Count == 0;
 
-                // Create missing progress records.
                 for (int i = 0; i < lessons.Count; i++)
                 {
                     var lesson = lessons[i];
@@ -117,7 +113,6 @@ namespace Code123.Areas.Student.Controllers
 
                 await _context.SaveChangesAsync();
 
-                // Retrieve saved progress.
                 var progressByLesson = await _context.StudentProgress
                     .AsNoTracking()
                     .Where(progress =>
@@ -125,7 +120,6 @@ namespace Code123.Areas.Student.Controllers
                         lessonIds.Contains(progress.LessonId))
                     .ToDictionaryAsync(progress => progress.LessonId);
 
-                // Attach progress information to the lesson list.
                 foreach (var lesson in lessons)
                 {
                     if (progressByLesson.TryGetValue(
@@ -144,17 +138,16 @@ namespace Code123.Areas.Student.Controllers
                 Lessons = lessons
             };
 
-                return View(
-                    "~/Views/Student/LearningPath/Lessons.cshtml",
-                    model
-                );
-            }
+            return View(
+                "~/Views/Student/LearningPath/Lessons.cshtml",
+                model
+            );
+        }
 
-
+        // Display the lesson content only.
         [HttpGet]
         public async Task<IActionResult> Study(int id)
         {
-            // Identify the currently logged-in student.
             if (!int.TryParse(
                 User.FindFirstValue(ClaimTypes.NameIdentifier),
                 out int userId))
@@ -162,7 +155,6 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            // Check whether this student can access this lesson.
             var progress = await _context.StudentProgress
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p =>
@@ -178,7 +170,6 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            // Retrieve the lesson and its parent learning path.
             var lesson = await _context.Lessons
                 .AsNoTracking()
                 .Where(l =>
@@ -192,7 +183,7 @@ namespace Code123.Areas.Student.Controllers
                     LessonTitle = l.Title,
                     Content = l.Content,
                     UnitTitle = l.UnitsModel!.Title,
-                    LearningPathId = l.UnitsModel!.LearningPathsModel!.Id,
+                    LearningPathId = l.UnitsModel!.LearningPathId,
                     LearningPathTitle = l.UnitsModel!.LearningPathsModel!.Title
                 })
                 .FirstOrDefaultAsync();
@@ -200,40 +191,8 @@ namespace Code123.Areas.Student.Controllers
             if (lesson == null)
                 return NotFound();
 
-            // Retrieve quiz questions belonging to this lesson.
-            var questions = await _context.ExerciseQuestions
-                .AsNoTracking()
-                .Where(q => q.LessonId == id)
-                .OrderBy(q => q.Id)
-                .Select(q => new
-                {
-                    q.Id,
-                    q.QuestionText,
-                    q.Options
-                })
-                .ToListAsync();
-
-            // Convert the JSON options into a list of choices.
-            lesson.Questions = questions.Select(q =>
-            {
-                List<string> options;
-
-                try
-                {
-                    options = JsonSerializer.Deserialize<List<string>>(q.Options) ?? [];
-                }
-                catch (JsonException)
-                {
-                    options = [];
-                }
-
-                return new StudentQuizQuestionViewModel
-                {
-                    QuestionId = q.Id,
-                    QuestionText = q.QuestionText,
-                    Options = options
-                };
-            }).ToList();
+            lesson.QuestionCount = await _context.ExerciseQuestions
+                .CountAsync(q => q.LessonId == id);
 
             return View(
                 "~/Views/Student/Lessons/Study.cshtml",
@@ -241,16 +200,12 @@ namespace Code123.Areas.Student.Controllers
             );
         }
 
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SubmitQuiz(
+        // Display one quiz question at a time.
+        [HttpGet]
+        public async Task<IActionResult> Question(
             int lessonId,
-            Dictionary<int, string>? answers)
+            int questionIndex = 0)
         {
-            const int passingScore = 70;
-
-            // Identify the currently logged-in student.
             if (!int.TryParse(
                 User.FindFirstValue(ClaimTypes.NameIdentifier),
                 out int userId))
@@ -258,7 +213,146 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            // Retrieve the student's progress record.
+            var progress = await _context.StudentProgress
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p =>
+                    p.UserId == userId &&
+                    p.LessonId == lessonId);
+
+            if (progress == null)
+                return NotFound();
+
+            if (progress.Status != "Available" &&
+                progress.Status != "Completed")
+            {
+                return Forbid();
+            }
+
+            var lesson = await _context.Lessons
+                .AsNoTracking()
+                .Where(l =>
+                    l.Id == lessonId &&
+                    l.UnitsModel != null &&
+                    l.UnitsModel.LearningPathsModel != null &&
+                    l.UnitsModel.LearningPathsModel.Status == "Published")
+                .Select(l => new
+                {
+                    l.Id,
+                    LessonTitle = l.Title,
+                    UnitTitle = l.UnitsModel!.Title,
+                    LearningPathId = l.UnitsModel!.LearningPathId,
+                    LearningPathTitle = l.UnitsModel!.LearningPathsModel!.Title
+                })
+                .FirstOrDefaultAsync();
+
+            if (lesson == null)
+                return NotFound();
+
+            // Retrieve the quiz questions.
+            var questions = await _context.ExerciseQuestions
+                .AsNoTracking()
+                .Where(q => q.LessonId == lessonId)
+                .OrderBy(q => q.Id)
+                .Select(q => new
+                {
+                    q.Id,
+                    q.QuestionText,
+                    q.Options,
+                    q.CorrectAnswer
+                })
+                .ToListAsync();
+
+            if (!questions.Any())
+            {
+                TempData["QuizResult"] =
+                    "This lesson does not have any quiz questions yet.";
+
+                return RedirectToAction(nameof(Study), new { id = lessonId });
+            }
+
+            if (questionIndex < 0 || questionIndex >= questions.Count)
+                return NotFound();
+
+            // Retrieve saved answers and checked questions.
+            var answers = GetQuizAnswers(userId, lessonId);
+            var checkedQuestions = GetCheckedQuestions(userId, lessonId);
+
+            // Prevent students from skipping unanswered questions.
+            int firstUncheckedIndex = questions.FindIndex(q =>
+                !checkedQuestions.Contains(q.Id));
+
+            if (firstUncheckedIndex >= 0 &&
+                questionIndex > firstUncheckedIndex)
+            {
+                TempData["QuizMessage"] =
+                    "Please answer and submit the current question first.";
+
+                return RedirectToAction(
+                    nameof(Question),
+                    new
+                    {
+                        lessonId,
+                        questionIndex = firstUncheckedIndex
+                    }
+                );
+            }
+
+            var currentQuestion = questions[questionIndex];
+
+            answers.TryGetValue(
+                currentQuestion.Id,
+                out string? selectedAnswer);
+
+            bool isChecked =
+                checkedQuestions.Contains(currentQuestion.Id);
+
+            var model = new StudentQuizPageViewModel
+            {
+                LessonId = lesson.Id,
+                LessonTitle = lesson.LessonTitle,
+                UnitTitle = lesson.UnitTitle,
+                LearningPathId = lesson.LearningPathId,
+                LearningPathTitle = lesson.LearningPathTitle,
+
+                QuestionId = currentQuestion.Id,
+                QuestionText = currentQuestion.QuestionText,
+                Options = DeserializeOptions(currentQuestion.Options),
+
+                QuestionIndex = questionIndex + 1,
+                TotalQuestions = questions.Count,
+
+                SelectedAnswer = selectedAnswer,
+                IsAnswerChecked = isChecked,
+                IsCorrect = isChecked &&
+                    selectedAnswer == currentQuestion.CorrectAnswer,
+
+                CorrectAnswer = isChecked
+                    ? currentQuestion.CorrectAnswer
+                    : null
+            };
+
+            return View(
+                "~/Views/Student/Lessons/Question.cshtml",
+                model
+            );
+        }
+
+        // Check an answer or navigate between questions.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AnswerQuestion(
+            int lessonId,
+            int questionIndex,
+            string? answer,
+            string navigation)
+        {
+            if (!int.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out int userId))
+            {
+                return Forbid();
+            }
+
             var progress = await _context.StudentProgress
                 .FirstOrDefaultAsync(p =>
                     p.UserId == userId &&
@@ -273,7 +367,6 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            // Check whether the lesson belongs to a published learning path.
             var learningPathId = await _context.Lessons
                 .Where(l =>
                     l.Id == lessonId &&
@@ -286,143 +379,363 @@ namespace Code123.Areas.Student.Controllers
             if (learningPathId == null)
                 return NotFound();
 
-            // Retrieve the quiz questions and correct answers.
+            // Retrieve all quiz questions and their correct answers.
             var questions = await _context.ExerciseQuestions
                 .AsNoTracking()
                 .Where(q => q.LessonId == lessonId)
+                .OrderBy(q => q.Id)
                 .Select(q => new
                 {
                     q.Id,
-                    q.CorrectAnswer,
-                    q.Options
+                    q.Options,
+                    q.CorrectAnswer
                 })
                 .ToListAsync();
 
-            if (!questions.Any())
+            if (!questions.Any() ||
+                questionIndex < 0 ||
+                questionIndex >= questions.Count)
             {
-                TempData["QuizResult"] = "This lesson does not have any quiz questions yet.";
-
-                return RedirectToAction(nameof(Study), new { id = lessonId });
+                return NotFound();
             }
 
-            // Check whether the student answered every question.
-            if (answers == null ||
-                answers.Count != questions.Count ||
-                questions.Any(q => !answers.ContainsKey(q.Id)))
+            var currentQuestion = questions[questionIndex];
+
+            var answers = GetQuizAnswers(userId, lessonId);
+            var checkedQuestions = GetCheckedQuestions(userId, lessonId);
+
+            // Previous question navigation.
+            if (navigation == "previous")
             {
-                TempData["QuizResult"] = "Please answer all quiz questions before submitting.";
-
-                return RedirectToAction(nameof(Study), new { id = lessonId });
-            }
-
-            // Check the answers and calculate the score.
-            int correctCount = 0;
-
-            foreach (var question in questions)
-            {
-                string selectedAnswer = answers[question.Id];
-
-                List<string> options;
-
-                try
-                {
-                    options = JsonSerializer.Deserialize<List<string>>(
-                        question.Options) ?? [];
-                }
-                catch (JsonException)
-                {
-                    TempData["QuizResult"] = "There is a problem with this quiz's answer choices.";
-
-                    return RedirectToAction(nameof(Study), new { id = lessonId });
-                }
-
-                // Make sure the submitted answer is one of the actual choices.
-                if (!options.Contains(selectedAnswer))
-                {
-                    TempData["QuizResult"] = "Invalid answer submitted. Please try again.";
-
-                    return RedirectToAction(nameof(Study), new { id = lessonId });
-                }
-
-                if (selectedAnswer == question.CorrectAnswer)
-                {
-                    correctCount++;
-                }
-            }
-
-            int score = (int)Math.Round(
-                correctCount * 100.0 / questions.Count);
-
-            // Save the student's highest score.
-            progress.HighestScore = Math.Max(
-                progress.HighestScore,
-                score);
-
-            // Check whether the student passed.
-            if (score >= passingScore)
-            {
-                progress.Status = "Completed";
-                progress.CompletedAt ??= DateTime.UtcNow;
-
-                // Retrieve all lessons in the same learning path.
-                var lessonIds = await _context.Lessons
-                    .Where(l =>
-                        l.UnitsModel != null &&
-                        l.UnitsModel.LearningPathId == learningPathId.Value)
-                    .OrderBy(l => l.UnitsModel!.OrderIndex)
-                    .ThenBy(l => l.Id)
-                    .Select(l => l.Id)
-                    .ToListAsync();
-
-                // Find the next lesson in sequence.
-                int currentIndex = lessonIds.IndexOf(lessonId);
-
-                if (currentIndex >= 0 &&
-                    currentIndex + 1 < lessonIds.Count)
-                {
-                    int nextLessonId = lessonIds[currentIndex + 1];
-
-                    var nextProgress = await _context.StudentProgress
-                        .FirstOrDefaultAsync(p =>
-                            p.UserId == userId &&
-                            p.LessonId == nextLessonId);
-
-                    if (nextProgress == null)
+                return RedirectToAction(
+                    nameof(Question),
+                    new
                     {
-                        _context.StudentProgress.Add(
-                            new StudentProgressModel
-                            {
-                                UserId = userId,
-                                LessonId = nextLessonId,
-                                Status = "Available",
-                                HighestScore = 0
-                            });
+                        lessonId,
+                        questionIndex = Math.Max(0, questionIndex - 1)
                     }
-                    else if (nextProgress.Status == "Locked")
-                    {
-                        nextProgress.Status = "Available";
-                    }
+                );
+            }
 
-                    TempData["QuizResult"] =
-                        $"You passed with {score}%! The next lesson is now unlocked.";
+            // Submit and check the current answer.
+            if (navigation == "check")
+            {
+                // Do not allow an already checked answer to be changed.
+                if (checkedQuestions.Contains(currentQuestion.Id))
+                {
+                    return RedirectToAction(
+                        nameof(Question),
+                        new { lessonId, questionIndex }
+                    );
+                }
+
+                if (string.IsNullOrWhiteSpace(answer))
+                {
+                    TempData["QuizMessage"] =
+                        "Please select an answer before submitting.";
+
+                    return RedirectToAction(
+                        nameof(Question),
+                        new { lessonId, questionIndex }
+                    );
+                }
+
+                var options = DeserializeOptions(currentQuestion.Options);
+
+                // Make sure the submitted answer is one of the choices.
+                if (!options.Contains(answer))
+                {
+                    TempData["QuizMessage"] =
+                        "Invalid answer submitted. Please try again.";
+
+                    return RedirectToAction(
+                        nameof(Question),
+                        new { lessonId, questionIndex }
+                    );
+                }
+
+                // Save the selected answer.
+                answers[currentQuestion.Id] = answer;
+
+                // Mark this question as checked.
+                checkedQuestions.Add(currentQuestion.Id);
+
+                SaveQuizAnswers(userId, lessonId, answers);
+                SaveCheckedQuestions(userId, lessonId, checkedQuestions);
+
+                // Return to the same question to reveal feedback.
+                return RedirectToAction(
+                    nameof(Question),
+                    new { lessonId, questionIndex }
+                );
+            }
+
+            // Next question navigation.
+            if (navigation == "next")
+            {
+                if (!checkedQuestions.Contains(currentQuestion.Id))
+                {
+                    TempData["QuizMessage"] =
+                        "Please submit your answer before proceeding.";
+
+                    return RedirectToAction(
+                        nameof(Question),
+                        new { lessonId, questionIndex }
+                    );
+                }
+
+                if (questionIndex >= questions.Count - 1)
+                    return BadRequest();
+
+                return RedirectToAction(
+                    nameof(Question),
+                    new
+                    {
+                        lessonId,
+                        questionIndex = questionIndex + 1
+                    }
+                );
+            }
+
+            // Submit the complete quiz.
+            if (navigation == "submit")
+            {
+                if (!checkedQuestions.Contains(currentQuestion.Id))
+                {
+                    TempData["QuizMessage"] =
+                        "Please check your final answer before submitting the quiz.";
+
+                    return RedirectToAction(
+                        nameof(Question),
+                        new { lessonId, questionIndex }
+                    );
+                }
+
+                // Make sure every question has been answered and checked.
+                int unansweredIndex = questions.FindIndex(q =>
+                    !checkedQuestions.Contains(q.Id) ||
+                    !answers.TryGetValue(q.Id, out var savedAnswer) ||
+                    !DeserializeOptions(q.Options).Contains(savedAnswer));
+
+                if (unansweredIndex >= 0)
+                {
+                    TempData["QuizMessage"] =
+                        "Please answer and check all questions before submitting.";
+
+                    return RedirectToAction(
+                        nameof(Question),
+                        new
+                        {
+                            lessonId,
+                            questionIndex = unansweredIndex
+                        }
+                    );
+                }
+
+                // Calculate the score.
+                int correctCount = questions.Count(q =>
+                    answers.TryGetValue(q.Id, out var savedAnswer) &&
+                    savedAnswer == q.CorrectAnswer);
+
+                int score = (int)Math.Round(
+                    correctCount * 100.0 / questions.Count);
+
+                const int passingScore = 70;
+
+                // Save the highest score.
+                progress.HighestScore = Math.Max(
+                    progress.HighestScore,
+                    score);
+
+                if (score >= passingScore)
+                {
+                    progress.Status = "Completed";
+                    progress.CompletedAt ??= DateTime.UtcNow;
+
+                    // Retrieve all lessons in this learning path.
+                    var lessonIds = await _context.Lessons
+                        .Where(l =>
+                            l.UnitsModel != null &&
+                            l.UnitsModel.LearningPathId == learningPathId.Value)
+                        .OrderBy(l => l.UnitsModel!.OrderIndex)
+                        .ThenBy(l => l.Id)
+                        .Select(l => l.Id)
+                        .ToListAsync();
+
+                    int currentIndex = lessonIds.IndexOf(lessonId);
+
+                    if (currentIndex >= 0 &&
+                        currentIndex + 1 < lessonIds.Count)
+                    {
+                        int nextLessonId = lessonIds[currentIndex + 1];
+
+                        var nextProgress = await _context.StudentProgress
+                            .FirstOrDefaultAsync(p =>
+                                p.UserId == userId &&
+                                p.LessonId == nextLessonId);
+
+                        if (nextProgress == null)
+                        {
+                            _context.StudentProgress.Add(
+                                new StudentProgressModel
+                                {
+                                    UserId = userId,
+                                    LessonId = nextLessonId,
+                                    Status = "Available",
+                                    HighestScore = 0
+                                });
+                        }
+                        else if (nextProgress.Status == "Locked")
+                        {
+                            nextProgress.Status = "Available";
+                        }
+
+                        TempData["QuizResult"] =
+                            $"You passed with {score}%! The next lesson is now unlocked.";
+                    }
+                    else
+                    {
+                        TempData["QuizResult"] =
+                            $"You passed with {score}%! You completed the final lesson in this learning path.";
+                    }
                 }
                 else
                 {
                     TempData["QuizResult"] =
-                        $"You passed with {score}%! You completed the final lesson in this learning path.";
+                        $"You scored {score}%. You need at least {passingScore}% to pass. You can try again.";
                 }
-            }
-            else
-            {
-                TempData["QuizResult"] =
-                    $"You scored {score}%. You need at least {passingScore}% to pass. You can try again.";
+
+                await _context.SaveChangesAsync();
+
+                // Clear the answers after submitting the complete quiz.
+                ClearQuizSession(userId, lessonId);
+
+                return RedirectToAction(
+                    nameof(Study),
+                    new { id = lessonId }
+                );
             }
 
-            // Save the progress changes.
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction(nameof(Study), new { id = lessonId });
+            return BadRequest();
         }
 
+        // Create a unique session key for each student's quiz answers.
+        private static string GetQuizSessionKey(
+            int userId,
+            int lessonId)
+        {
+            return $"QuizAnswers:{userId}:{lessonId}";
+        }
+
+        // Create a unique session key for checked questions.
+        private static string GetCheckedSessionKey(
+            int userId,
+            int lessonId)
+        {
+            return $"QuizChecked:{userId}:{lessonId}";
+        }
+
+        // Retrieve saved answers.
+        private Dictionary<int, string> GetQuizAnswers(
+            int userId,
+            int lessonId)
+        {
+            string? savedAnswers = HttpContext.Session.GetString(
+                GetQuizSessionKey(userId, lessonId)
+            );
+
+            if (string.IsNullOrWhiteSpace(savedAnswers))
+                return new Dictionary<int, string>();
+
+            try
+            {
+                return JsonSerializer.Deserialize<Dictionary<int, string>>(
+                    savedAnswers
+                ) ?? new Dictionary<int, string>();
+            }
+            catch (JsonException)
+            {
+                return new Dictionary<int, string>();
+            }
+        }
+
+        // Save selected answers.
+        private void SaveQuizAnswers(
+            int userId,
+            int lessonId,
+            Dictionary<int, string> answers)
+        {
+            HttpContext.Session.SetString(
+                GetQuizSessionKey(userId, lessonId),
+                JsonSerializer.Serialize(answers)
+            );
+        }
+
+        // Retrieve the IDs of questions already checked.
+        private HashSet<int> GetCheckedQuestions(
+            int userId,
+            int lessonId)
+        {
+            string? savedQuestions = HttpContext.Session.GetString(
+                GetCheckedSessionKey(userId, lessonId)
+            );
+
+            if (string.IsNullOrWhiteSpace(savedQuestions))
+                return new HashSet<int>();
+
+            try
+            {
+                var questionIds = JsonSerializer.Deserialize<List<int>>(
+                    savedQuestions
+                );
+
+                return questionIds?.ToHashSet() ?? new HashSet<int>();
+            }
+            catch (JsonException)
+            {
+                return new HashSet<int>();
+            }
+        }
+
+        // Save the IDs of checked questions.
+        private void SaveCheckedQuestions(
+            int userId,
+            int lessonId,
+            HashSet<int> checkedQuestions)
+        {
+            HttpContext.Session.SetString(
+                GetCheckedSessionKey(userId, lessonId),
+                JsonSerializer.Serialize(checkedQuestions.ToList())
+            );
+        }
+
+        // Clear quiz answers and checked-question records.
+        private void ClearQuizSession(
+            int userId,
+            int lessonId)
+        {
+            HttpContext.Session.Remove(
+                GetQuizSessionKey(userId, lessonId)
+            );
+
+            HttpContext.Session.Remove(
+                GetCheckedSessionKey(userId, lessonId)
+            );
+        }
+
+        // Convert JSON answer choices into a list.
+        private static List<string> DeserializeOptions(string optionsJson)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<List<string>>(
+                    optionsJson
+                ) ?? [];
+            }
+            catch (JsonException)
+            {
+                return [];
+            }
+        }
     }
 }
