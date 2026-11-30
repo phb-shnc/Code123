@@ -5,6 +5,7 @@ using Code123.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Ganss.Xss;
 
 namespace Code123.Areas.Student.Controllers
 {
@@ -190,6 +191,18 @@ namespace Code123.Areas.Student.Controllers
 
             if (lesson == null)
                 return NotFound();
+
+            // Sanitize lesson HTML before displaying it to students.
+            var sanitizer = new HtmlSanitizer();
+
+            // Preserve Quill's formatting and code-block attributes.
+            sanitizer.AllowedAttributes.Add("class");
+            sanitizer.AllowedAttributes.Add("data-list");
+            sanitizer.AllowedAttributes.Add("data-language");
+            sanitizer.AllowedAttributes.Add("spellcheck");
+            sanitizer.AllowedAttributes.Add("contenteditable");
+
+            lesson.Content = sanitizer.Sanitize(lesson.Content);
 
             lesson.QuestionCount = await _context.ExerciseQuestions
                 .CountAsync(q => q.LessonId == id);

@@ -1,5 +1,7 @@
 ﻿
 @model Code123.Models.StudentLessonStudyViewModel
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+      rel="stylesheet" />
 
 @{
     ViewData["Title"] = Model.LessonTitle;
@@ -52,8 +54,36 @@
         Lesson Content
     </h2>
 
-    <div class="mt-5 whitespace-pre-line break-words text-sm leading-8 text-stone-700">@Model.Content</div>
+    <div class="ql-snow mt-5">
+    <div class="ql-editor lesson-content break-words text-sm leading-8 text-stone-700">
+        @Html.Raw(Model.Content)
+    </div>
+</div>
 </section>
+
+<style>
+    /* Prevent the content from behaving like an editable text area. */
+    .lesson-content.ql-editor {
+        height: auto;
+        overflow: visible;
+        padding: 0;
+    }
+
+    /* Make lesson headings stand out. */
+    .lesson-content.ql-editor h1,
+    .lesson-content.ql-editor h2,
+    .lesson-content.ql-editor h3 {
+        font-weight: 700;
+        margin-top: 1.25rem;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Add spacing between paragraphs. */
+    .lesson-content.ql-editor p {
+        margin-top: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+</style>
 
 <section class="mt-6 rounded-xl border border-stone-200 bg-white p-6">
     <div class="flex flex-wrap items-center justify-between gap-4">

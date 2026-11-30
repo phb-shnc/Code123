@@ -1,5 +1,4 @@
-﻿
-@model Code123.Models.LessonModel
+﻿@model Code123.Models.LessonModel
 
 <div class="space-y-4">
     <div>
@@ -21,13 +20,66 @@
     </div>
 
     <div>
-        <label asp-for="Content" class="mb-1 block text-sm font-medium text-stone-700"></label>
+        <label asp-for="Content" class="mb-2 block text-sm font-medium text-stone-700">
+            Lesson Content
+        </label>
+
+        <div class="overflow-hidden rounded-lg border border-stone-300 bg-white">
+
+            <!-- Editor Toolbar -->
+            <div id="lessonEditorToolbar"
+                 class="flex flex-wrap items-center gap-1 border-b border-stone-200 bg-stone-50 p-2">
+
+                <span class="ql-formats">
+                    <select class="ql-header">
+                        <option value="1">Heading 1</option>
+                        <option value="2">Heading 2</option>
+                        <option selected>Normal</option>
+                    </select>
+                </span>
+
+                <span class="ql-formats">
+                    <button type="button" class="ql-bold"></button>
+                    <button type="button" class="ql-italic"></button>
+                    <button type="button" class="ql-underline"></button>
+                </span>
+
+                <span class="ql-formats">
+                    <button type="button" class="ql-list" value="ordered"></button>
+                    <button type="button" class="ql-list" value="bullet"></button>
+                </span>
+
+                <span class="ql-formats">
+                    <button type="button" class="ql-code"></button>
+                    <button type="button" class="ql-code-block"></button>
+                </span>
+
+                <span class="ql-formats">
+                    <button type="button" class="ql-image"></button>
+                </span>
+
+                <span class="ql-formats">
+                    <button type="button" class="ql-clean"></button>
+                </span>
+
+            </div>
+
+            <!-- Rich Text Editor -->
+            <div id="lessonEditor"
+                 class="min-h-[250px] text-sm">
+            </div>
+
+        </div>
+
+        <!-- Hidden field used for form submission -->
         <textarea asp-for="Content"
-                  rows="10"
-                  maxlength="50000"
-                  class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
-                  placeholder="Write the lesson content here..."></textarea>
+                  id="Content"
+                  hidden></textarea>
+
         <span asp-validation-for="Content" class="text-sm text-red-600"></span>
-        <p class="mt-1 text-xs text-stone-500">Maximum of 50,000 characters.</p>
+
+        <p class="mt-1 text-xs text-stone-500">
+            Use the toolbar to format text, create code blocks, and organize your lesson.
+        </p>
     </div>
 </div>
