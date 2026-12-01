@@ -1,6 +1,8 @@
 ﻿@model Code123.Models.ExerciseQuestionModel
 
 <div class="space-y-4">
+
+    <!-- Lesson -->
     <div>
         <label asp-for="LessonId" class="mb-1 block text-sm font-medium text-stone-700"></label>
         <select asp-for="LessonId"
@@ -11,6 +13,19 @@
         <span asp-validation-for="LessonId" class="text-sm text-red-600"></span>
     </div>
 
+    <!-- Question Type -->
+    <div>
+        <label asp-for="QuestionType" class="mb-1 block text-sm font-medium text-stone-700"></label>
+        <select asp-for="QuestionType"
+                id="questionTypeInput"
+                class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">
+            <option value="MultipleChoice">Multiple Choice</option>
+            <option value="FillInTheBlanks">Fill in the Blanks</option>
+        </select>
+        <span asp-validation-for="QuestionType" class="text-sm text-red-600"></span>
+    </div>
+
+    <!-- Question Instructions -->
     <div>
         <label asp-for="QuestionText" class="mb-1 block text-sm font-medium text-stone-700"></label>
 
@@ -53,39 +68,93 @@
         <span asp-validation-for="QuestionText" class="text-sm text-red-600"></span>
 
         <p class="mt-1 text-xs text-stone-500">
-            Use the code block button to insert code snippets when needed.
+            Enter the question instructions. For example:
+            Complete the missing parts of the following code.
         </p>
     </div>
 
-    <div>
-        <label class="mb-1 block text-sm font-medium text-stone-700">
-            Options
-        </label>
+    <!-- Multiple Choice Fields -->
+    <div id="multipleChoiceFields" class="space-y-4">
 
-        <textarea id="optionsInput"
-                  rows="5"
-                  maxlength="4000"
-                  class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
-                  placeholder="Enter one option per line&#10;Example:&#10;A&#10;B&#10;C&#10;D"></textarea>
+        <div>
+            <label class="mb-1 block text-sm font-medium text-stone-700">
+                Options
+            </label>
 
-        <input asp-for="Options" type="hidden" id="optionsJson" />
+            <textarea id="optionsInput"
+                      rows="5"
+                      maxlength="4000"
+                      class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
+                      placeholder="Enter one option per line&#10;Example:&#10;A&#10;B&#10;C&#10;D"></textarea>
 
-        <span asp-validation-for="Options" class="text-sm text-red-600"></span>
+            <input asp-for="Options" type="hidden" id="optionsJson" />
 
-        <p class="mt-1 text-xs text-stone-500">
-            Enter one option per line. At least two non-empty options are required.
-        </p>
+            <span asp-validation-for="Options" class="text-sm text-red-600"></span>
+
+            <p class="mt-1 text-xs text-stone-500">
+                Enter one option per line. At least two non-empty options are required.
+            </p>
+        </div>
+
+        <div>
+            <label asp-for="CorrectAnswer" class="mb-1 block text-sm font-medium text-stone-700"></label>
+
+            <select asp-for="CorrectAnswer"
+                    id="correctAnswerInput"
+                    data-val="false"
+                    class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">
+                <option value="">Select the correct answer</option>
+            </select>
+
+            <span asp-validation-for="CorrectAnswer" class="text-sm text-red-600"></span>
+        </div>
+
     </div>
 
-    <div>
-        <label asp-for="CorrectAnswer" class="mb-1 block text-sm font-medium text-stone-700"></label>
+    <!-- Fill in the Blanks Fields -->
+    <div id="fillInTheBlanksFields" class="hidden space-y-4">
 
-        <select asp-for="CorrectAnswer"
-                id="correctAnswerInput"
-                class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">
-            <option value="">Select the correct answer</option>
-        </select>
+        <div>
+            <label asp-for="CodeSnippet" class="mb-1 block text-sm font-medium text-stone-700"></label>
 
-        <span asp-validation-for="CorrectAnswer" class="text-sm text-red-600"></span>
+            <textarea asp-for="CodeSnippet"
+                      id="codeSnippetInput"
+                      rows="10"
+                      maxlength="50000"
+                      spellcheck="false"
+                      class="w-full rounded-md border border-stone-300 bg-stone-50 px-3 py-2 font-mono text-sm"
+                      placeholder="public class Main&#10;{&#10;    public static void main(String[] args)&#10;    {&#10;        int {{blank}} = 10;&#10;    }&#10;}"></textarea>
+
+            <span asp-validation-for="CodeSnippet" class="text-sm text-red-600"></span>
+
+            <p class="mt-1 text-xs text-stone-500">
+                Use {{blank}} wherever a student must enter an answer.
+                Each placeholder represents one blank.
+            </p>
+        </div>
+
+        <div>
+            <label class="mb-1 block text-sm font-medium text-stone-700">
+                Correct Answers
+            </label>
+
+            <textarea id="blankAnswersInput"
+                      rows="5"
+                      class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
+                      placeholder="Enter one correct answer per line&#10;Example:&#10;number&#10;System.out.println&#10;10"></textarea>
+
+            <input asp-for="BlankAnswers"
+                   type="hidden"
+                   id="blankAnswersJson" />
+
+            <span asp-validation-for="BlankAnswers" class="text-sm text-red-600"></span>
+
+            <p class="mt-1 text-xs text-stone-500">
+                Enter one answer per line, following the order of the blanks in the code.
+                The number of answers must match the number of placeholders.
+            </p>
+        </div>
+
     </div>
+
 </div>

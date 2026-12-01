@@ -93,9 +93,9 @@ else
                                 <table class="min-w-full divide-y divide-stone-200 text-sm">
                                     <thead class="bg-stone-50 text-left text-stone-600">
                                         <tr>
+                                            <th class="px-4 py-3 font-semibold">Type</th>
                                             <th class="px-4 py-3 font-semibold">Question</th>
-                                            <th class="px-4 py-3 font-semibold">Options</th>
-                                            <th class="px-4 py-3 font-semibold">Correct Answer</th>
+                                            <th class="px-4 py-3 font-semibold">Details</th>
                                             <th class="px-4 py-3 text-right font-semibold">Actions</th>
                                         </tr>
                                     </thead>
@@ -116,6 +116,13 @@ else
                                             }
 
                                             <tr class="hover:bg-stone-50">
+
+                                                <td class="px-4 py-3">
+                                                    @(question.QuestionType == "FillInTheBlanks"
+                                                        ? "Fill in the Blanks"
+                                                        : "Multiple Choice")
+                                                </td>
+
                                                 <td class="max-w-md px-4 py-3 font-medium">
                                                     @System.Net.WebUtility.HtmlDecode(
                                                         System.Text.RegularExpressions.Regex.Replace(
@@ -124,21 +131,32 @@ else
                                                             " "))
                                                 </td>
 
-                                                <td class="px-4 py-3">@optionCount</td>
-
                                                 <td class="px-4 py-3">
-                                                    @question.CorrectAnswer
+                                                    @if (question.QuestionType == "FillInTheBlanks")
+                                                    {
+                                                        <span>Code exercise</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>
+                                                            @optionCount options
+                                                        </span>
+                                                    }
                                                 </td>
 
                                                 <td class="px-4 py-3">
                                                     <div class="flex justify-end gap-1">
+
                                                         <button type="button"
                                                                 data-edit
                                                                 data-id="@question.Id"
                                                                 data-lesson-id="@question.LessonId"
+                                                                data-question-type="@question.QuestionType"
                                                                 data-question="@question.QuestionText"
                                                                 data-options="@question.Options"
                                                                 data-correct-answer="@question.CorrectAnswer"
+                                                                data-code-snippet="@question.CodeSnippet"
+                                                                data-blank-answers="@question.BlankAnswers"
                                                                 class="rounded px-2 py-1 text-brand-700 hover:bg-brand-50">
                                                             Edit
                                                         </button>
@@ -149,8 +167,10 @@ else
                                                                 class="rounded px-2 py-1 text-red-700 hover:bg-red-50">
                                                             Delete
                                                         </button>
+
                                                     </div>
                                                 </td>
+
                                             </tr>
                                         }
                                     </tbody>
@@ -243,9 +263,18 @@ else
 
     const questionTextInput = document.getElementById("questionTextInput");
 
+    const questionTypeInput = document.getElementById("questionTypeInput");
+
+    const multipleChoiceFields = document.getElementById("multipleChoiceFields");
+    const fillInTheBlanksFields = document.getElementById("fillInTheBlanksFields");
+
     const optionsInput = document.getElementById("optionsInput");
     const optionsJson = document.getElementById("optionsJson");
     const correctAnswerInput = document.getElementById("correctAnswerInput");
+
+    const codeSnippetInput = document.getElementById("codeSnippetInput");
+    const blankAnswersInput = document.getElementById("blankAnswersInput");
+    const blankAnswersJson = document.getElementById("blankAnswersJson");
 
     // Initialize Quill editor.
     const questionEditor = new Quill("#questionEditor", {
@@ -290,6 +319,21 @@ else
             .filter(option => option.length > 0);
     }
 
+    function updateQuestionTypeFields() {
+        const questionType = questionTypeInput.value;
+
+        if (questionType === "MultipleChoice") {
+            multipleChoiceFields.classList.remove("hidden");
+            fillInTheBlanksFields.classList.add("hidden");
+        } else {
+            multipleChoiceFields.classList.add("hidden");
+            fillInTheBlanksFields.classList.remove("hidden");
+        }
+    }
+
+    questionTypeInput.addEventListener("change", updateQuestionTypeFields);
+    updateQuestionTypeFields();
+
     function updateOptions() {
         const options = getOptions();
         const previousAnswer = correctAnswerInput.value;
@@ -312,6 +356,17 @@ else
             correctAnswerInput.value = previousAnswer;
         }
     }
+
+    function updateBlankAnswers() {
+        const answers = blankAnswersInput.value
+            .split("\n")
+            .map(answer => answer.trim())
+            .filter(answer => answer.length > 0);
+
+        blankAnswersJson.value = JSON.stringify(answers);
+    }
+
+    blankAnswersInput.addEventListener("input", updateBlankAnswers);
 
     function clearValidationMessages() {
         questionForm.querySelectorAll("[data-valmsg-for]").forEach(element => {
@@ -343,13 +398,24 @@ else
 
         questionForm.querySelector('[name="LessonId"]').value = "";
 
+        // Reset question type.
+        questionTypeInput.value = "MultipleChoice";
+        updateQuestionTypeFields();
+
+        // Reset question instructions.
         setQuestionContent("");
 
+        // Reset Multiple Choice fields.
         optionsInput.value = "";
         optionsJson.value = "[]";
 
         correctAnswerInput.innerHTML =
             '<option value="">Select the correct answer</option>';
+
+        // Reset Fill in the Blanks fields.
+        codeSnippetInput.value = "";
+        blankAnswersInput.value = "";
+        blankAnswersJson.value = "[]";
 
         document.getElementById("questionModalTitle").textContent =
             "Create Exercise Question";
@@ -372,11 +438,20 @@ else
             document.getElementById("questionModalTitle").textContent =
                 "Edit Exercise Question";
 
+            // Restore lesson.
             questionForm.querySelector('[name="LessonId"]').value =
                 button.dataset.lessonId;
 
+            // Restore question type.
+            questionTypeInput.value =
+                button.dataset.questionType || "MultipleChoice";
+
+            updateQuestionTypeFields();
+
+            // Restore question instructions.
             setQuestionContent(button.dataset.question || "");
 
+            // Restore Multiple Choice fields.
             let savedOptions = [];
 
             try {
@@ -393,7 +468,30 @@ else
 
             updateOptions();
 
-            correctAnswerInput.value = button.dataset.correctAnswer;
+            correctAnswerInput.value =
+                button.dataset.correctAnswer || "";
+
+            // Restore Fill in the Blanks fields.
+            codeSnippetInput.value =
+                button.dataset.codeSnippet || "";
+
+            let savedBlankAnswers = [];
+
+            try {
+                savedBlankAnswers = JSON.parse(
+                    button.dataset.blankAnswers || "[]"
+                );
+
+                if (!Array.isArray(savedBlankAnswers)) {
+                    savedBlankAnswers = [];
+                }
+            } catch {
+                savedBlankAnswers = [];
+            }
+
+            blankAnswersInput.value = savedBlankAnswers.join("\n");
+
+            updateBlankAnswers();
 
             questionModal.showModal();
         });
@@ -401,7 +499,12 @@ else
 
     questionForm.addEventListener("submit", () => {
         syncQuestionContent();
-        updateOptions();
+
+        if (questionTypeInput.value === "MultipleChoice") {
+            updateOptions();
+        } else if (questionTypeInput.value === "FillInTheBlanks") {
+            updateBlankAnswers();
+        }
     });
 
     questionModal.addEventListener("click", event => {
@@ -415,10 +518,20 @@ else
     const modalIsEdit = @(modalIsEdit ? "true" : "false");
     const failedId = @failedId;
 
+    const failedQuestionType =
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        ViewData.ModelState["QuestionType"]?.AttemptedValue
+        ?? "MultipleChoice"
+    ));
+
     const failedCorrectAnswer =
         @Html.Raw(System.Text.Json.JsonSerializer.Serialize(failedCorrectAnswer));
 
-    function restoreFailedOptions() {
+    function restoreFailedFields() {
+        questionTypeInput.value = failedQuestionType;
+        updateQuestionTypeFields();
+
+        // Restore Multiple Choice fields.
         let savedOptions = [];
 
         try {
@@ -435,8 +548,35 @@ else
 
         updateOptions();
 
-        // Restore the submitted correct answer after rebuilding the dropdown.
         correctAnswerInput.value = failedCorrectAnswer;
+
+        // Restore Fill in the Blanks fields.
+        const attemptedCodeSnippet =
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                ViewData.ModelState["CodeSnippet"]?.AttemptedValue ?? ""
+            ));
+
+        const attemptedBlankAnswers =
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                ViewData.ModelState["BlankAnswers"]?.AttemptedValue ?? "[]"
+            ));
+
+        codeSnippetInput.value = attemptedCodeSnippet;
+
+        let savedBlankAnswers = [];
+
+        try {
+            savedBlankAnswers = JSON.parse(attemptedBlankAnswers);
+
+            if (!Array.isArray(savedBlankAnswers)) {
+                savedBlankAnswers = [];
+            }
+        } catch {
+            savedBlankAnswers = [];
+        }
+
+        blankAnswersInput.value = savedBlankAnswers.join("\n");
+        updateBlankAnswers();
     }
 
     if (reopenModal) {
@@ -454,7 +594,7 @@ else
 
         // Keep the submitted values and validation messages.
         // The Quill editor was already initialized using the submitted QuestionText.
-        restoreFailedOptions();
+        restoreFailedFields();
 
         questionModal.showModal();
     }

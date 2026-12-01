@@ -269,9 +269,12 @@ namespace Code123.Areas.Student.Controllers
                 .Select(q => new
                 {
                     q.Id,
+                    q.QuestionType,
                     q.QuestionText,
                     q.Options,
-                    q.CorrectAnswer
+                    q.CorrectAnswer,
+                    q.CodeSnippet,
+                    q.BlankAnswers
                 })
                 .ToListAsync();
 
@@ -316,8 +319,25 @@ namespace Code123.Areas.Student.Controllers
                 currentQuestion.Id,
                 out string? selectedAnswer);
 
-            bool isChecked =
-                checkedQuestions.Contains(currentQuestion.Id);
+            bool isChecked = checkedQuestions.Contains(currentQuestion.Id);
+
+            var selectedBlankAnswers = isChecked &&
+                currentQuestion.QuestionType == "FillInTheBlanks" &&
+                !string.IsNullOrWhiteSpace(selectedAnswer)
+                    ? DeserializeOptions(selectedAnswer)
+                    : [];
+
+            var correctBlankAnswers = isChecked &&
+                currentQuestion.QuestionType == "FillInTheBlanks"
+                    ? DeserializeOptions(currentQuestion.BlankAnswers)
+                    : [];
+
+            bool isCorrect = isChecked &&
+                (currentQuestion.QuestionType == "FillInTheBlanks"
+                    ? selectedBlankAnswers.SequenceEqual(
+                        correctBlankAnswers,
+                        StringComparer.Ordinal)
+                    : selectedAnswer == currentQuestion.CorrectAnswer);
 
             var model = new StudentQuizPageViewModel
             {
@@ -328,20 +348,28 @@ namespace Code123.Areas.Student.Controllers
                 LearningPathTitle = lesson.LearningPathTitle,
 
                 QuestionId = currentQuestion.Id,
+                QuestionType = currentQuestion.QuestionType,
                 QuestionText = currentQuestion.QuestionText,
                 Options = DeserializeOptions(currentQuestion.Options),
+                CodeSnippet = currentQuestion.CodeSnippet,
 
                 QuestionIndex = questionIndex + 1,
                 TotalQuestions = questions.Count,
 
                 SelectedAnswer = selectedAnswer,
+                SelectedBlankAnswers = selectedBlankAnswers,
                 IsAnswerChecked = isChecked,
-                IsCorrect = isChecked &&
-                    selectedAnswer == currentQuestion.CorrectAnswer,
+                IsCorrect = isCorrect,
 
-                CorrectAnswer = isChecked
-                    ? currentQuestion.CorrectAnswer
-                    : null
+                CorrectAnswer = isChecked &&
+                    currentQuestion.QuestionType == "MultipleChoice"
+                        ? currentQuestion.CorrectAnswer
+                        : null,
+
+                 CorrectBlankAnswers = isChecked &&
+                    currentQuestion.QuestionType == "FillInTheBlanks"
+                        ? DeserializeOptions(currentQuestion.BlankAnswers)
+                        : []
             };
 
             // Sanitize question HTML before displaying it to students.
@@ -369,6 +397,7 @@ namespace Code123.Areas.Student.Controllers
             int lessonId,
             int questionIndex,
             string? answer,
+            string[]? blankAnswers,
             string navigation)
         {
             if (!int.TryParse(
@@ -412,8 +441,11 @@ namespace Code123.Areas.Student.Controllers
                 .Select(q => new
                 {
                     q.Id,
+                    q.QuestionType,
                     q.Options,
-                    q.CorrectAnswer
+                    q.CorrectAnswer,
+                    q.CodeSnippet,
+                    q.BlankAnswers
                 })
                 .ToListAsync();
 
@@ -445,54 +477,81 @@ namespace Code123.Areas.Student.Controllers
             // Submit and check the current answer.
             if (navigation == "check")
             {
-                // Do not allow an already checked answer to be changed.
                 if (checkedQuestions.Contains(currentQuestion.Id))
                 {
                     return RedirectToAction(
                         nameof(Question),
-                        new { lessonId, questionIndex }
-                    );
+                        new { lessonId, questionIndex });
                 }
 
-                if (string.IsNullOrWhiteSpace(answer))
+                if (currentQuestion.QuestionType == "FillInTheBlanks")
                 {
-                    TempData["QuizMessage"] =
-                        "Please select an answer before submitting.";
+                    var expectedAnswers = DeserializeOptions(
+                        currentQuestion.BlankAnswers);
+
+                    if (expectedAnswers.Count == 0 ||
+                        blankAnswers is null ||
+                        blankAnswers.Length != expectedAnswers.Count ||
+                        blankAnswers.Any(string.IsNullOrWhiteSpace))
+                    {
+                        TempData["QuizMessage"] =
+                            "Please fill in every blank before submitting.";
+
+                        return RedirectToAction(
+                            nameof(Question),
+                            new { lessonId, questionIndex });
+                    }
+
+                    var submittedAnswers = blankAnswers
+                        .Select(a => a.Trim())
+                        .ToList();
+
+                    answers[currentQuestion.Id] =
+                        JsonSerializer.Serialize(submittedAnswers);
+                }
+                else if (currentQuestion.QuestionType == "MultipleChoice")
+                {
+                    if (string.IsNullOrWhiteSpace(answer))
+                    {
+                        TempData["QuizMessage"] =
+                            "Please select an answer before continuing.";
+
+                        return RedirectToAction(
+                            nameof(Question),
+                            new { lessonId, questionIndex });
+                    }
+
+                    var options = DeserializeOptions(currentQuestion.Options);
+
+                    if (!options.Contains(answer))
+                    {
+                        TempData["QuizMessage"] =
+                            "Invalid answer. Please select one of the available options.";
+
+                        return RedirectToAction(
+                            nameof(Question),
+                            new { lessonId, questionIndex });
+                    }
+
+                    answers[currentQuestion.Id] = answer;
+                }
+                else
+                {
+                    TempData["QuizMessage"] = "Invalid question type.";
 
                     return RedirectToAction(
                         nameof(Question),
-                        new { lessonId, questionIndex }
-                    );
+                        new { lessonId, questionIndex });
                 }
 
-                var options = DeserializeOptions(currentQuestion.Options);
-
-                // Make sure the submitted answer is one of the choices.
-                if (!options.Contains(answer))
-                {
-                    TempData["QuizMessage"] =
-                        "Invalid answer submitted. Please try again.";
-
-                    return RedirectToAction(
-                        nameof(Question),
-                        new { lessonId, questionIndex }
-                    );
-                }
-
-                // Save the selected answer.
-                answers[currentQuestion.Id] = answer;
-
-                // Mark this question as checked.
                 checkedQuestions.Add(currentQuestion.Id);
 
                 SaveQuizAnswers(userId, lessonId, answers);
                 SaveCheckedQuestions(userId, lessonId, checkedQuestions);
 
-                // Return to the same question to reveal feedback.
                 return RedirectToAction(
                     nameof(Question),
-                    new { lessonId, questionIndex }
-                );
+                    new { lessonId, questionIndex });
             }
 
             // Next question navigation.
@@ -537,30 +596,59 @@ namespace Code123.Areas.Student.Controllers
                 }
 
                 // Make sure every question has been answered and checked.
-                int unansweredIndex = questions.FindIndex(q =>
-                    !checkedQuestions.Contains(q.Id) ||
-                    !answers.TryGetValue(q.Id, out var savedAnswer) ||
-                    !DeserializeOptions(q.Options).Contains(savedAnswer));
-
-                if (unansweredIndex >= 0)
+                var unansweredIndex = questions.FindIndex(q =>
                 {
-                    TempData["QuizMessage"] =
-                        "Please answer and check all questions before submitting.";
+                    if (!checkedQuestions.Contains(q.Id) ||
+                        !answers.TryGetValue(q.Id, out var savedAnswer))
+                    {
+                        return true;
+                    }
 
-                    return RedirectToAction(
-                        nameof(Question),
-                        new
-                        {
-                            lessonId,
-                            questionIndex = unansweredIndex
-                        }
-                    );
-                }
+                    if (q.QuestionType == "FillInTheBlanks")
+                    {
+                        var submittedAnswers = DeserializeOptions(savedAnswer);
+                        var expectedAnswers = DeserializeOptions(q.BlankAnswers);
+
+                        return expectedAnswers.Count == 0 ||
+                               submittedAnswers.Count != expectedAnswers.Count ||
+                               submittedAnswers.Any(string.IsNullOrWhiteSpace);
+                    }
+
+                    if (q.QuestionType == "MultipleChoice")
+                    {
+                        return !DeserializeOptions(q.Options).Contains(savedAnswer);
+                    }
+
+                    return true;
+                });
 
                 // Calculate the score.
                 int correctCount = questions.Count(q =>
-                    answers.TryGetValue(q.Id, out var savedAnswer) &&
-                    savedAnswer == q.CorrectAnswer);
+                {
+                    if (!answers.TryGetValue(q.Id, out var savedAnswer))
+                    {
+                        return false;
+                    }
+
+                    if (q.QuestionType == "FillInTheBlanks")
+                    {
+                        var submittedAnswers = DeserializeOptions(savedAnswer)
+                            .Select(a => a.Trim())
+                            .ToList();
+
+                        var expectedAnswers = DeserializeOptions(q.BlankAnswers)
+                            .Select(a => a.Trim())
+                            .ToList();
+
+                        return submittedAnswers.Count == expectedAnswers.Count &&
+                               submittedAnswers.SequenceEqual(
+                                   expectedAnswers,
+                                   StringComparer.Ordinal);
+                    }
+
+                    return q.QuestionType == "MultipleChoice" &&
+                           savedAnswer == q.CorrectAnswer;
+                });
 
                 int score = (int)Math.Round(
                     correctCount * 100.0 / questions.Count);

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130223321_RemoveQuestionType";
+    public override string LastMigrationId => "20261201050243_AddFillInTheBlanksSupport";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -35,6 +35,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<string>("BlankAnswers")
+                    .IsRequired()
+                    .HasMaxLength(50000)
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("CodeSnippet")
+                    .IsRequired()
+                    .HasMaxLength(50000)
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("CorrectAnswer")
                     .IsRequired()
                     .HasMaxLength(300)
@@ -52,6 +62,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(50000)
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("QuestionType")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
 
                 b.HasKey("Id");
 

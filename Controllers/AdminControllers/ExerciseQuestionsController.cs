@@ -52,6 +52,11 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
 
     protected override async Task ValidateAsync(ExerciseQuestionModel model, int? id)
     {
+        if (model.QuestionType == "FillInTheBlanks")
+        {
+            model.CorrectAnswer = string.Empty;
+        }
+
         if (!await Context.Lessons.AnyAsync(l => l.Id == model.LessonId))
         {
             ModelState.AddModelError(
@@ -63,9 +68,12 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
     protected override void Apply(ExerciseQuestionModel existing, ExerciseQuestionModel model)
     {
         existing.LessonId = model.LessonId;
+        existing.QuestionType = model.QuestionType;
         existing.QuestionText = model.QuestionText;
         existing.Options = model.Options;
         existing.CorrectAnswer = model.CorrectAnswer;
+        existing.CodeSnippet = model.CodeSnippet;
+        existing.BlankAnswers = model.BlankAnswers;
     }
 
     [HttpGet]

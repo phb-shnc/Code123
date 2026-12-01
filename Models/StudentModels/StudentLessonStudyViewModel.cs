@@ -23,10 +23,10 @@ namespace Code123.Models
     public class StudentQuizQuestionViewModel
     {
         public int QuestionId { get; set; }
-
+        public string QuestionType { get; set; } = "MultipleChoice";
         public string QuestionText { get; set; } = string.Empty;
-
         public List<string> Options { get; set; } = [];
+        public string CodeSnippet { get; set; } = string.Empty;
     }
 
     public class StudentQuizPageViewModel
@@ -43,15 +43,22 @@ namespace Code123.Models
 
         public int QuestionId { get; set; }
 
+        public string QuestionType { get; set; } = "MultipleChoice";
+
         public string QuestionText { get; set; } = string.Empty;
 
         public List<string> Options { get; set; } = [];
+
+        public string CodeSnippet { get; set; } = string.Empty;
 
         public int QuestionIndex { get; set; }
 
         public int TotalQuestions { get; set; }
 
         public string? SelectedAnswer { get; set; }
+
+        // Stores the student's submitted answers for Fill in the Blanks.
+        public List<string> SelectedBlankAnswers { get; set; } = [];
 
         // Indicates whether the student has submitted this answer.
         public bool IsAnswerChecked { get; set; }
@@ -61,5 +68,8 @@ namespace Code123.Models
 
         // Only populated after the answer has been checked.
         public string? CorrectAnswer { get; set; }
+
+        // Only populated after the answer has been checked.
+        public List<string> CorrectBlankAnswers { get; set; } = [];
     }
 }

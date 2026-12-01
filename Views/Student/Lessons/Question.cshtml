@@ -73,9 +73,18 @@
             </div>
         </div>
 
-        <p class="mt-4 text-sm text-stone-500">
-            Select one answer.
-        </p>
+        @if (Model.QuestionType == "MultipleChoice")
+        {
+            <p class="mt-4 text-sm text-stone-500">
+                Select one answer.
+            </p>
+        }
+        else if (Model.QuestionType == "FillInTheBlanks")
+        {
+            <p class="mt-4 text-sm text-stone-500">
+                Complete the missing parts of the code.
+            </p>
+        }
     </div>
 
     <style>
@@ -106,18 +115,16 @@
                name="questionIndex"
                value="@(Model.QuestionIndex - 1)" />
 
+        @if (Model.QuestionType == "MultipleChoice")
+{
         <div class="space-y-3">
             @for (int i = 0; i < Model.Options.Count; i++)
             {
                 var option = Model.Options[i];
                 var inputId = $"option-{i}";
-
-                var isCorrectOption =
-                    Model.IsAnswerChecked &&
+                var isCorrectOption = Model.IsAnswerChecked &&
                     option == Model.CorrectAnswer;
-
-                var isWrongSelection =
-                    Model.IsAnswerChecked &&
+                var isWrongSelection = Model.IsAnswerChecked &&
                     option == Model.SelectedAnswer &&
                     !Model.IsCorrect;
 
@@ -131,7 +138,6 @@
 
                 <label for="@inputId"
                        class="flex cursor-pointer items-center gap-3 rounded-lg border p-4 @optionStyle">
-
                     <input id="@inputId"
                            type="radio"
                            name="answer"
@@ -160,6 +166,56 @@
                 </label>
             }
         </div>
+        }
+        else if (Model.QuestionType == "FillInTheBlanks")
+        {
+            var codeParts = Model.CodeSnippet.Split(
+                "{{blank}}",
+                StringSplitOptions.None);
+
+            <div class="mt-6 overflow-x-auto rounded-lg bg-stone-900 p-4">
+                <pre class="whitespace-pre-wrap break-words font-mono text-sm leading-7 text-stone-100"><code>@for (int i = 0; i < codeParts.Length; i++)
+                {
+                    @codeParts[i]
+
+                    if (i < codeParts.Length - 1)
+                    {
+                        var submittedAnswer =
+                            Model.SelectedBlankAnswers.ElementAtOrDefault(i) ?? "";
+
+                        var correctAnswer =
+                            Model.CorrectBlankAnswers.ElementAtOrDefault(i) ?? "";
+
+                        var isBlankCorrect =
+                            Model.IsAnswerChecked &&
+                            submittedAnswer.Trim() == correctAnswer.Trim();
+
+                        var blankStyle = Model.IsAnswerChecked
+                            ? isBlankCorrect
+                                ? "border-green-400 bg-green-900 text-green-100"
+                                : "border-red-400 bg-red-900 text-red-100"
+                            : "border-stone-400 bg-stone-800 text-white";
+
+                        <input type="text"
+                               name="blankAnswers"
+                               value="@submittedAnswer"
+                               disabled="@Model.IsAnswerChecked"
+                               required
+                               autocomplete="off"
+                               spellcheck="false"
+                               aria-label="Answer for blank @(i + 1)"
+                               class="inline-block w-40 rounded border px-2 py-1 font-mono text-sm @blankStyle" />
+
+                        @if (Model.IsAnswerChecked && !isBlankCorrect)
+                        {
+                            <span class="text-green-300">
+                                [Correct: @correctAnswer]
+                            </span>
+                        }
+                    }
+                }</code></pre>
+            </div>
+        }
 
         @if (Model.IsAnswerChecked)
         {
@@ -167,13 +223,9 @@
             {
                 <div class="mt-6 rounded-lg border border-green-200 bg-green-50 p-4"
                      role="status">
-
-                    <p class="font-semibold text-green-800">
-                        Correct!
-                    </p>
-
+                    <p class="font-semibold text-green-800">Correct!</p>
                     <p class="mt-1 text-sm text-green-700">
-                        Excellent work! You selected the correct answer.
+                        Excellent work! You answered correctly.
                     </p>
                 </div>
             }
@@ -181,15 +233,21 @@
             {
                 <div class="mt-6 rounded-lg border border-red-200 bg-red-50 p-4"
                      role="status">
+                    <p class="font-semibold text-red-800">Incorrect!</p>
 
-                    <p class="font-semibold text-red-800">
-                        Incorrect!
-                    </p>
-
-                    <p class="mt-1 text-sm text-red-700">
-                        The correct answer is:
-                        <strong>@Model.CorrectAnswer</strong>
-                    </p>
+                    @if (Model.QuestionType == "MultipleChoice")
+                    {
+                        <p class="mt-1 text-sm text-red-700">
+                            The correct answer is:
+                            <strong>@Model.CorrectAnswer</strong>
+                        </p>
+                    }
+                    else if (Model.QuestionType == "FillInTheBlanks")
+                    {
+                        <p class="mt-1 text-sm text-red-700">
+                            Check the correct answers shown beside the blanks.
+                        </p>
+                    }
                 </div>
             }
         }
