@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129184022_AddStudentPointHistory";
+    public override string LastMigrationId => "20261130223321_RemoveQuestionType";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -50,8 +50,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("QuestionText")
                     .IsRequired()
-                    .HasMaxLength(1000)
-                    .HasColumnType("nvarchar(1000)");
+                    .HasMaxLength(50000)
+                    .HasColumnType("nvarchar(max)");
 
                 b.HasKey("Id");
 

@@ -344,6 +344,18 @@ namespace Code123.Areas.Student.Controllers
                     : null
             };
 
+            // Sanitize question HTML before displaying it to students.
+            var sanitizer = new HtmlSanitizer();
+
+            // Preserve Quill's formatting and code-block attributes.
+            sanitizer.AllowedAttributes.Add("class");
+            sanitizer.AllowedAttributes.Add("data-list");
+            sanitizer.AllowedAttributes.Add("data-language");
+            sanitizer.AllowedAttributes.Add("spellcheck");
+            sanitizer.AllowedAttributes.Add("contenteditable");
+
+            model.QuestionText = sanitizer.Sanitize(model.QuestionText);
+
             return View(
                 "~/Views/Student/Lessons/Question.cshtml",
                 model

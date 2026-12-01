@@ -9,6 +9,9 @@
         Model.QuestionIndex * 100.0 / Model.TotalQuestions);
 }
 
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+      rel="stylesheet" />
+
 <a asp-area="Student"
    asp-controller="LearningPath"
    asp-action="Study"
@@ -64,14 +67,30 @@
     </div>
 
     <div class="mt-8">
-        <h2 class="text-lg font-bold leading-7 text-stone-800">
-            @Model.QuestionText
-        </h2>
+        <div class="ql-snow">
+            <div class="ql-editor quiz-question-content text-sm leading-7 text-stone-800">
+                @Html.Raw(Model.QuestionText)
+            </div>
+        </div>
 
-        <p class="mt-2 text-sm text-stone-500">
+        <p class="mt-4 text-sm text-stone-500">
             Select one answer.
         </p>
     </div>
+
+    <style>
+        .quiz-question-content.ql-editor {
+            height: auto;
+            min-height: 0;
+            overflow: visible;
+            padding: 0;
+            white-space: normal;
+        }
+
+        .quiz-question-content.ql-editor p {
+            margin-bottom: 0.75rem;
+        }
+    </style>
 
     <form asp-area="Student"
           asp-controller="LearningPath"

@@ -7,25 +7,32 @@ namespace Code123.Models;
 
 public class ExerciseQuestionModel : IEntity, IValidatableObject
 {
-    [BindNever] public int Id { get; set; }
+    [BindNever]
+    public int Id { get; set; }
 
-    [Display(Name = "Lesson"), Range(1, int.MaxValue, ErrorMessage = "Select A Lesson")]
+    [Display(Name = "Lesson")]
+    [Range(1, int.MaxValue, ErrorMessage = "Select A Lesson")]
     public int LessonId { get; set; }
 
-    [Display(Name = "Question"),Required, StringLength(1000)]  
+    [Display(Name = "Question")]
+    [Required]
+    [StringLength(50_000)]
     public string QuestionText { get; set; } = string.Empty;
 
     [Required]
     [StringLength(4000)]
-    public string Options{ get; set; } = "[]";
+    public string Options { get; set; } = "[]";
 
-    [Display(Name = "Correct Answer"), Required, StringLength(300)]
+    [Display(Name = "Correct Answer")]
+    [Required]
+    [StringLength(300)]
     public string CorrectAnswer { get; set; } = string.Empty;
 
-    [BindNever, ValidateNever] public LessonModel? LessonsModel { get; set; }
+    [BindNever, ValidateNever]
+    public LessonModel? LessonsModel { get; set; }
 
     public IEnumerable<ValidationResult> Validate(
-           ValidationContext validationContext)
+        ValidationContext validationContext)
     {
         string[]? options = null;
 

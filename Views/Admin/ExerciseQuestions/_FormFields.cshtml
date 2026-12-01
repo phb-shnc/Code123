@@ -1,5 +1,4 @@
-﻿
-@model Code123.Models.ExerciseQuestionModel
+﻿@model Code123.Models.ExerciseQuestionModel
 
 <div class="space-y-4">
     <div>
@@ -14,12 +13,48 @@
 
     <div>
         <label asp-for="QuestionText" class="mb-1 block text-sm font-medium text-stone-700"></label>
+
+        <div id="questionToolbar" class="rounded-t-md border border-stone-300 bg-white">
+            <span class="ql-formats">
+                <select class="ql-header">
+                    <option selected></option>
+                    <option value="2"></option>
+                    <option value="3"></option>
+                </select>
+            </span>
+
+            <span class="ql-formats">
+                <button type="button" class="ql-bold"></button>
+                <button type="button" class="ql-italic"></button>
+                <button type="button" class="ql-underline"></button>
+            </span>
+
+            <span class="ql-formats">
+                <button type="button" class="ql-list" value="ordered"></button>
+                <button type="button" class="ql-list" value="bullet"></button>
+            </span>
+
+            <span class="ql-formats">
+                <button type="button" class="ql-code"></button>
+                <button type="button" class="ql-code-block"></button>
+                <button type="button" class="ql-clean"></button>
+            </span>
+        </div>
+
+        <div id="questionEditor"
+             class="min-h-[180px] rounded-b-md border border-t-0 border-stone-300 bg-white">
+        </div>
+
         <textarea asp-for="QuestionText"
-                  rows="4"
-                  maxlength="1000"
-                  class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
-                  placeholder="Enter the exercise question..."></textarea>
+                  id="questionTextInput"
+                  maxlength="50000"
+                  class="hidden"></textarea>
+
         <span asp-validation-for="QuestionText" class="text-sm text-red-600"></span>
+
+        <p class="mt-1 text-xs text-stone-500">
+            Use the code block button to insert code snippets when needed.
+        </p>
     </div>
 
     <div>
@@ -36,6 +71,7 @@
         <input asp-for="Options" type="hidden" id="optionsJson" />
 
         <span asp-validation-for="Options" class="text-sm text-red-600"></span>
+
         <p class="mt-1 text-xs text-stone-500">
             Enter one option per line. At least two non-empty options are required.
         </p>
@@ -43,11 +79,13 @@
 
     <div>
         <label asp-for="CorrectAnswer" class="mb-1 block text-sm font-medium text-stone-700"></label>
+
         <select asp-for="CorrectAnswer"
                 id="correctAnswerInput"
                 class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">
             <option value="">Select the correct answer</option>
         </select>
+
         <span asp-validation-for="CorrectAnswer" class="text-sm text-red-600"></span>
     </div>
 </div>

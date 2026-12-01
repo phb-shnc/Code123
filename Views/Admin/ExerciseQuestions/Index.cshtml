@@ -21,6 +21,9 @@
         ViewData.ModelState["CorrectAnswer"]?.AttemptedValue ?? "";
 }
 
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+      rel="stylesheet" />
+
 <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
         <h1 class="text-2xl font-bold">Exercise Questions</h1>
@@ -114,7 +117,11 @@ else
 
                                             <tr class="hover:bg-stone-50">
                                                 <td class="max-w-md px-4 py-3 font-medium">
-                                                    @question.QuestionText
+                                                    @System.Net.WebUtility.HtmlDecode(
+                                                        System.Text.RegularExpressions.Regex.Replace(
+                                                            question.QuestionText ?? "",
+                                                            "<[^>]*>",
+                                                            " "))
                                                 </td>
 
                                                 <td class="px-4 py-3">@optionCount</td>
@@ -205,7 +212,26 @@ else
     #questionModal[open] {
         margin: auto;
     }
+
+    #questionEditor,
+    #questionEditor .ql-editor {
+        min-height: 180px;
+    }
+
+    #questionEditor .ql-editor {
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    #questionEditor .ql-editor pre.ql-syntax {
+        background-color: #292524;
+        color: #f5f5f4;
+        border-radius: 6px;
+        padding: 12px;
+    }
 </style>
+
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 
 <script>
     const questionModal = document.getElementById("questionModal");
@@ -215,9 +241,47 @@ else
     const createUrl = '@Url.Action("Create", "ExerciseQuestions", new { area = "Admin" })';
     const editBaseUrl = '@Url.Action("Edit", "ExerciseQuestions", new { area = "Admin" })';
 
+    const questionTextInput = document.getElementById("questionTextInput");
+
     const optionsInput = document.getElementById("optionsInput");
     const optionsJson = document.getElementById("optionsJson");
     const correctAnswerInput = document.getElementById("correctAnswerInput");
+
+    // Initialize Quill editor.
+    const questionEditor = new Quill("#questionEditor", {
+        theme: "snow",
+        modules: {
+            toolbar: "#questionToolbar"
+        }
+    });
+
+    // Copy editor content into the hidden QuestionText field.
+    function syncQuestionContent() {
+        const questionText = questionEditor.getText().trim();
+
+        if (questionText.length === 0) {
+            questionTextInput.value = "";
+        } else {
+            questionTextInput.value = questionEditor.root.innerHTML;
+        }
+    }
+
+    // Load saved HTML content into the editor.
+    function setQuestionContent(html) {
+        questionEditor.setText("");
+
+        if (html && html.trim().length > 0) {
+            questionEditor.clipboard.dangerouslyPasteHTML(html);
+        }
+
+        syncQuestionContent();
+    }
+
+    // Keep the hidden field updated while typing.
+    questionEditor.on("text-change", syncQuestionContent);
+
+    // Restore content already present in the hidden field.
+    setQuestionContent(questionTextInput.value);
 
     function getOptions() {
         return optionsInput.value
@@ -278,7 +342,8 @@ else
         questionForm.reset();
 
         questionForm.querySelector('[name="LessonId"]').value = "";
-        questionForm.querySelector('[name="QuestionText"]').value = "";
+
+        setQuestionContent("");
 
         optionsInput.value = "";
         optionsJson.value = "[]";
@@ -310,8 +375,7 @@ else
             questionForm.querySelector('[name="LessonId"]').value =
                 button.dataset.lessonId;
 
-            questionForm.querySelector('[name="QuestionText"]').value =
-                button.dataset.question;
+            setQuestionContent(button.dataset.question || "");
 
             let savedOptions = [];
 
@@ -336,6 +400,7 @@ else
     });
 
     questionForm.addEventListener("submit", () => {
+        syncQuestionContent();
         updateOptions();
     });
 
@@ -388,6 +453,7 @@ else
         }
 
         // Keep the submitted values and validation messages.
+        // The Quill editor was already initialized using the submitted QuestionText.
         restoreFailedOptions();
 
         questionModal.showModal();
