@@ -17,15 +17,27 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
 
     protected override bool UseModalForInvalid => true;
 
-    protected override IQueryable<ExerciseQuestionModel> GetQuery() =>
-        DbSet.AsNoTracking()
+    protected override IQueryable<ExerciseQuestionModel> GetQuery()
+    {
+        IQueryable<ExerciseQuestionModel> query = DbSet.AsNoTracking()
             .Include(q => q.LessonsModel)
                 .ThenInclude(l => l!.UnitsModel)
-                    .ThenInclude(u => u!.LearningPathsModel)
+                    .ThenInclude(u => u!.LearningPathsModel);
+
+        // Filter questions by the selected Lesson.
+        if (int.TryParse(Request.Query["lessonId"], out int lessonId)
+            && lessonId > 0)
+        {
+            query = query.Where(q => q.LessonId == lessonId);
+        }
+
+        return query
             .OrderBy(q => q.LessonId)
             .ThenBy(q => q.Id);
+    }
 
-    protected override async Task PopulateLookupsAsync(ExerciseQuestionModel model)
+    protected override async Task PopulateLookupsAsync(
+        ExerciseQuestionModel model)
     {
         var lessons = await Context.Lessons
             .AsNoTracking()
@@ -50,7 +62,9 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
             model.LessonId);
     }
 
-    protected override async Task ValidateAsync(ExerciseQuestionModel model, int? id)
+    protected override async Task ValidateAsync(
+        ExerciseQuestionModel model,
+        int? id)
     {
         if (model.QuestionType == "FillInTheBlanks")
         {
@@ -65,7 +79,9 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
         }
     }
 
-    protected override void Apply(ExerciseQuestionModel existing, ExerciseQuestionModel model)
+    protected override void Apply(
+        ExerciseQuestionModel existing,
+        ExerciseQuestionModel model)
     {
         existing.LessonId = model.LessonId;
         existing.QuestionType = model.QuestionType;
@@ -80,6 +96,43 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
     public override async Task<IActionResult> Index()
     {
         await PopulateLookupsAsync(new ExerciseQuestionModel());
+
+        // Check whether a specific Lesson was selected.
+        if (int.TryParse(
+            Request.Query["lessonId"],
+            out int lessonId) &&
+            lessonId > 0)
+        {
+            var selectedLesson = await Context.Lessons
+                .AsNoTracking()
+                .Include(l => l.UnitsModel)
+                    .ThenInclude(u => u!.LearningPathsModel)
+                .Where(l => l.Id == lessonId)
+                .Select(l => new
+                {
+                    l.Id,
+                    l.Title,
+                    UnitTitle = l.UnitsModel != null
+                        ? l.UnitsModel.Title
+                        : "Unknown Unit",
+                    LearningPathTitle =
+                        l.UnitsModel != null &&
+                        l.UnitsModel.LearningPathsModel != null
+                            ? l.UnitsModel.LearningPathsModel.Title
+                            : "Unknown Learning Path"
+                })
+                .FirstOrDefaultAsync();
+
+            if (selectedLesson != null)
+            {
+                ViewBag.SelectedLessonId = selectedLesson.Id;
+                ViewBag.SelectedLessonTitle = selectedLesson.Title;
+                ViewBag.SelectedUnitTitle = selectedLesson.UnitTitle;
+                ViewBag.SelectedLearningPathTitle =
+                    selectedLesson.LearningPathTitle;
+            }
+        }
+
         return await base.Index();
     }
 }

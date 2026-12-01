@@ -17,6 +17,12 @@
     bool reopenModal = ViewBag.OpenModal == true;
     bool modalIsEdit = ViewBag.ModalIsEdit == true;
     int failedId = ViewBag.FailedId is int id ? id : 0;
+
+    int selectedLearningPathId =
+        ViewBag.SelectedLearningPathId is int pathId ? pathId : 0;
+
+    string? selectedLearningPathTitle =
+        ViewBag.SelectedLearningPathTitle as string;
 }
 
 <div class="flex flex-wrap items-center justify-between gap-4">
@@ -32,6 +38,28 @@
     </button>
 </div>
 
+@if (selectedLearningPathId > 0)
+{
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-brand-700">
+                Currently viewing Learning Path
+            </p>
+
+            <p class="mt-1 font-semibold text-brand-900">
+                @selectedLearningPathTitle
+            </p>
+        </div>
+
+        <a asp-area="Admin"
+           asp-controller="Units"
+           asp-action="Index"
+           class="text-sm font-medium text-brand-700 hover:text-brand-900">
+            View all units
+        </a>
+    </div>
+}
+
 @if (!Model.Any())
 {
     <div class="mt-6 rounded-xl border border-stone-200 bg-white px-4 py-10 text-center text-stone-500">
@@ -42,7 +70,7 @@ else
 {
     @foreach (var group in groups)
     {
-        <section class="mt-8">
+        <section id="learning-path-@group.Key.LearningPathId" class="mt-8 scroll-mt-6">
             <div class="mb-3">
                 <h2 class="text-lg font-bold">
                     @group.Key.LearningPathTitle
@@ -66,8 +94,8 @@ else
                     <tbody class="divide-y divide-stone-100">
                         @foreach (var unit in group.OrderBy(u => u.OrderIndex))
                         {
-                            <tr class="hover:bg-stone-50">
-                                <td class="px-4 py-3">@unit.OrderIndex</td>
+                            <tr class="cursor-pointer hover:bg-stone-50"
+                                data-navigation-url="@Url.Action("Index", "Lessons", new { area = "Admin", unitId = unit.Id })">                        <td class="px-4 py-3">@unit.OrderIndex</td>
 
                                 <td class="px-4 py-3 font-medium">
                                     @unit.Title
@@ -195,7 +223,15 @@ else
 
         unitForm.action = createUrl;
 
-        document.getElementById('LearningPathId').value = '';
+        // Get the Learning Path currently being viewed.
+        const selectedLearningPathId = @selectedLearningPathId;
+
+        // Automatically select it when creating a Unit.
+        document.getElementById('LearningPathId').value =
+            selectedLearningPathId > 0
+                ? selectedLearningPathId.toString()
+                : '';
+
         document.getElementById('Title').value = '';
         document.getElementById('OrderIndex').value = '1';
 
@@ -283,4 +319,33 @@ else
 
         unitModal.showModal();
     }
+
+    // Automatically scroll to the selected Learning Path.
+    const selectedLearningPathId = @selectedLearningPathId;
+
+    if (selectedLearningPathId > 0) {
+        const targetSection = document.getElementById(
+            `learning-path-${selectedLearningPathId}`
+        );
+
+        if (targetSection) {
+            setTimeout(() => {
+                targetSection.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }, 100);
+        }
+    }
+
+    // Navigate when a Unit row is clicked.
+    document.querySelectorAll('[data-navigation-url]').forEach(row => {
+        row.addEventListener('click', event => {
+            if (event.target.closest('button, a, input, select, textarea')) {
+                return;
+            }
+
+            window.location.href = row.dataset.navigationUrl;
+        });
+    });
 </script>

@@ -17,6 +17,18 @@
     bool modalIsEdit = ViewBag.ModalIsEdit == true;
     int failedId = ViewBag.FailedId is int failedQuestionId ? failedQuestionId : 0;
 
+    int selectedLessonId =
+        ViewBag.SelectedLessonId is int lessonId ? lessonId : 0;
+
+    string? selectedLessonTitle =
+        ViewBag.SelectedLessonTitle as string;
+
+    string? selectedUnitTitle =
+        ViewBag.SelectedUnitTitle as string;
+
+    string? selectedLearningPathTitle =
+        ViewBag.SelectedLearningPathTitle as string;
+
     string failedCorrectAnswer =
         ViewData.ModelState["CorrectAnswer"]?.AttemptedValue ?? "";
 }
@@ -36,6 +48,32 @@
         Create new
     </button>
 </div>
+
+@if (selectedLessonId > 0)
+{
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-brand-700">
+                Currently viewing Lesson
+            </p>
+
+            <p class="mt-1 font-semibold text-brand-900">
+                @selectedLessonTitle
+            </p>
+
+            <p class="text-sm text-brand-700">
+                @selectedLearningPathTitle / @selectedUnitTitle
+            </p>
+        </div>
+
+        <a asp-area="Admin"
+           asp-controller="ExerciseQuestions"
+           asp-action="Index"
+           class="text-sm font-medium text-brand-700 hover:text-brand-900">
+            View all questions
+        </a>
+    </div>
+}
 
 @if (!Model.Any())
 {
@@ -83,7 +121,8 @@ else
 
                     @foreach (var lessonGroup in lessonGroups)
                     {
-                        <div class="mb-5 ml-4">
+                        <div id="lesson-@lessonGroup.Key.LessonId"
+                            class="mb-5 ml-4 scroll-mt-6">
                             <h4 class="mb-3 text-sm font-semibold text-stone-700">
                                 @lessonGroup.Key.LessonTitle
                                 <span class="font-normal text-stone-500">(Lesson)</span>
@@ -396,7 +435,11 @@ else
         questionForm.action = createUrl;
         questionForm.reset();
 
-        questionForm.querySelector('[name="LessonId"]').value = "";
+        // Automatically select the Lesson currently being viewed.
+        questionForm.querySelector('[name="LessonId"]').value =
+            selectedLessonId > 0
+                ? selectedLessonId.toString()
+                : "";
 
         // Reset question type.
         questionTypeInput.value = "MultipleChoice";
@@ -597,5 +640,23 @@ else
         restoreFailedFields();
 
         questionModal.showModal();
+    }
+
+    // Automatically scroll to the selected Lesson.
+    const selectedLessonId = @selectedLessonId;
+
+    if (selectedLessonId > 0) {
+        const targetSection = document.getElementById(
+            `lesson-${selectedLessonId}`
+        );
+
+        if (targetSection) {
+            setTimeout(() => {
+                targetSection.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }, 100);
+        }
     }
 </script>

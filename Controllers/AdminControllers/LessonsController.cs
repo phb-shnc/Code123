@@ -14,20 +14,34 @@ namespace Code123.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = "Admin")]
-public class LessonsController(ApplicationDbContext context, IWebHostEnvironment environment) : CrudController<LessonModel>(context)
+public class LessonsController(
+    ApplicationDbContext context,
+    IWebHostEnvironment environment)
+    : CrudController<LessonModel>(context)
 {
     protected override string DisplayName => "Lesson";
 
     // Reopen the modal when Create or Edit validation fails.
     protected override bool UseModalForInvalid => true;
 
-    protected override IQueryable<LessonModel> GetQuery() =>
-        DbSet.AsNoTracking()
+    protected override IQueryable<LessonModel> GetQuery()
+    {
+        IQueryable<LessonModel> query = DbSet.AsNoTracking()
             .Include(l => l.UnitsModel)
                 .ThenInclude(u => u!.LearningPathsModel)
-            .Include(l => l.ExerciseQuestions)
+            .Include(l => l.ExerciseQuestions);
+
+        // Filter lessons by the selected Unit.
+        if (int.TryParse(Request.Query["unitId"], out int unitId)
+            && unitId > 0)
+        {
+            query = query.Where(l => l.UnitId == unitId);
+        }
+
+        return query
             .OrderBy(l => l.UnitId)
             .ThenBy(l => l.Id);
+    }
 
     protected override async Task PopulateLookupsAsync(LessonModel model)
     {
@@ -205,6 +219,36 @@ public class LessonsController(ApplicationDbContext context, IWebHostEnvironment
     public override async Task<IActionResult> Index()
     {
         await PopulateLookupsAsync(new LessonModel());
+
+        // Check whether a specific Unit was selected.
+        if (int.TryParse(
+            Request.Query["unitId"],
+            out int unitId) &&
+            unitId > 0)
+        {
+            var selectedUnit = await Context.Units
+                .AsNoTracking()
+                .Include(u => u.LearningPathsModel)
+                .Where(u => u.Id == unitId)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Title,
+                    LearningPathTitle =
+                        u.LearningPathsModel != null
+                            ? u.LearningPathsModel.Title
+                            : "Unknown Learning Path"
+                })
+                .FirstOrDefaultAsync();
+
+            if (selectedUnit != null)
+            {
+                ViewBag.SelectedUnitId = selectedUnit.Id;
+                ViewBag.SelectedUnitTitle = selectedUnit.Title;
+                ViewBag.SelectedLearningPathTitle =
+                    selectedUnit.LearningPathTitle;
+            }
+        }
 
         return await base.Index();
     }

@@ -18,6 +18,15 @@
     bool reopenModal = ViewBag.OpenModal == true;
     bool modalIsEdit = ViewBag.ModalIsEdit == true;
     int failedId = ViewBag.FailedId is int failedLessonId ? failedLessonId : 0;
+
+    int selectedUnitId =
+    ViewBag.SelectedUnitId is int unitId ? unitId : 0;
+
+string? selectedUnitTitle =
+    ViewBag.SelectedUnitTitle as string;
+
+string? selectedLearningPathTitle =
+    ViewBag.SelectedLearningPathTitle as string;
 }
 
 <div class="flex flex-wrap items-center justify-between gap-4">
@@ -32,6 +41,32 @@
         Create new
     </button>
 </div>
+
+@if (selectedUnitId > 0)
+{
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4">
+        <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-brand-700">
+                Currently viewing Unit
+            </p>
+
+            <p class="mt-1 font-semibold text-brand-900">
+                @selectedUnitTitle
+            </p>
+
+            <p class="text-sm text-brand-700">
+                @selectedLearningPathTitle
+            </p>
+        </div>
+
+        <a asp-area="Admin"
+           asp-controller="Lessons"
+           asp-action="Index"
+           class="text-sm font-medium text-brand-700 hover:text-brand-900">
+            View all lessons
+        </a>
+    </div>
+}
 
 @if (!Model.Any())
 {
@@ -61,7 +96,8 @@ else
 
             @foreach (var unitGroup in unitGroups)
             {
-                <div class="mb-6 ml-4">
+                <div id="unit-@unitGroup.Key.UnitId"
+                    class="mb-6 ml-4 scroll-mt-6">
                     <h3 class="mb-3 text-base font-semibold">
                         @unitGroup.Key.UnitTitle
                         <span class="text-sm font-normal text-stone-500">(Unit)</span>
@@ -80,7 +116,8 @@ else
                             <tbody class="divide-y divide-stone-100">
                                 @foreach (var lesson in unitGroup.OrderBy(l => l.Id))
                                 {
-                                    <tr class="hover:bg-stone-50">
+                                    <tr class="cursor-pointer hover:bg-stone-50"
+                                        data-navigation-url="@Url.Action("Index", "ExerciseQuestions", new { area = "Admin", lessonId = lesson.Id })">
                                         <td class="px-4 py-3 font-medium">
                                             @lesson.Title
                                         </td>
@@ -349,15 +386,19 @@ else
 
         setLessonEditorContent("");
 
-        // Clear any previously entered values.
-        lessonForm.querySelector('[name="UnitId"]').value = "";
-        lessonForm.querySelector('[name="Title"]').value = "";
-        lessonForm.querySelector('[name="Content"]').value = "";
+        // Automatically select the Unit currently being viewed.
+        lessonForm.querySelector('[name="UnitId"]').value =
+            selectedUnitId > 0
+                ? selectedUnitId.toString()
+                : "";
 
         document.getElementById("lessonModalTitle").textContent = "Create Lesson";
 
+        lessonForm.querySelector('[name="Title"]').value = "";
+        lessonForm.querySelector('[name="Content"]').value = "";
+
         lessonModal.showModal();
-    }
+    }   
 
     function closeLessonModal() {
         lessonModal.close();
@@ -409,4 +450,33 @@ else
 
         lessonModal.showModal();
     }
+
+    // Automatically scroll to the selected Unit.
+    const selectedUnitId = @selectedUnitId;
+
+    if (selectedUnitId > 0) {
+        const targetSection = document.getElementById(
+            `unit-${selectedUnitId}`
+        );
+
+        if (targetSection) {
+            setTimeout(() => {
+                targetSection.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }, 100);
+        }
+    }
+
+    // Navigate to Exercise Questions when a Lesson row is clicked.
+    document.querySelectorAll('[data-navigation-url]').forEach(row => {
+        row.addEventListener('click', event => {
+            if (event.target.closest('button, a, input, select, textarea')) {
+                return;
+            }
+
+            window.location.href = row.dataset.navigationUrl;
+        });
+    });
 </script>
