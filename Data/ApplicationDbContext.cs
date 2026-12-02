@@ -48,7 +48,7 @@ namespace Code123.Data
                 entity.HasMany(path => path.UnitsModel)
                     .WithOne(unit => unit.LearningPathsModel)
                     .HasForeignKey(unit => unit.LearningPathId)
-                    .OnDelete(DeleteBehavior.Restrict);
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Unit Configuration
@@ -59,7 +59,7 @@ namespace Code123.Data
                 entity.HasMany(unit => unit.LessonsModel)
                     .WithOne(lesson => lesson.UnitsModel)
                     .HasForeignKey(lesson => lesson.UnitId)
-                    .OnDelete(DeleteBehavior.Restrict);
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Lesson Configuration
@@ -73,7 +73,7 @@ namespace Code123.Data
                 entity.HasMany(lesson => lesson.ExerciseQuestions)
                     .WithOne(question => question.LessonsModel)
                     .HasForeignKey(question => question.LessonId)
-                    .OnDelete(DeleteBehavior.Restrict);
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Exercise Question Configuration

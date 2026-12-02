@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202153935_AddStudentLearningPathEnrollments";
+    public override string LastMigrationId => "20261202155147_EnableCascadeDeleteForLearningPaths";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -371,7 +371,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Code123.Models.LessonModel", "LessonsModel")
                     .WithMany("ExerciseQuestions")
                     .HasForeignKey("LessonId")
-                    .OnDelete(DeleteBehavior.Restrict)
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.Navigation("LessonsModel");
@@ -382,7 +382,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Code123.Models.UnitModel", "UnitsModel")
                     .WithMany("LessonsModel")
                     .HasForeignKey("UnitId")
-                    .OnDelete(DeleteBehavior.Restrict)
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.Navigation("UnitsModel");
@@ -450,7 +450,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Code123.Models.LearningPathModel", "LearningPathsModel")
                     .WithMany("UnitsModel")
                     .HasForeignKey("LearningPathId")
-                    .OnDelete(DeleteBehavior.Restrict)
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.Navigation("LearningPathsModel");
