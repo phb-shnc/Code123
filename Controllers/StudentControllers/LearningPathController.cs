@@ -88,6 +88,9 @@ namespace Code123.Areas.Student.Controllers
                     .Select(progress => progress.LessonId)
                     .ToHashSet();
 
+                var progressByLesson = existingProgress
+                    .ToDictionary(progress => progress.LessonId);
+
                 bool isFirstVisit = existingProgress.Count == 0;
 
                 for (int i = 0; i < lessons.Count; i++)
@@ -97,10 +100,34 @@ namespace Code123.Areas.Student.Controllers
                     if (existingLessonIds.Contains(lesson.LessonId))
                         continue;
 
-                    string status =
-                        isFirstVisit && i == 0
-                            ? "Available"
-                            : "Locked";
+                    // Determine if the newly added lesson should be Available
+                    bool shouldBeAvailable = isFirstVisit && i == 0;
+
+                    if (!shouldBeAvailable && i > 0)
+                    {
+                        int prevLessonId = lessons[i - 1].LessonId;
+                        if (progressByLesson.TryGetValue(prevLessonId, out var prevProg) &&
+                            (prevProg.Status == "Completed" || prevProg.Status == "Available"))
+                        {
+                            shouldBeAvailable = true;
+                        }
+                    }
+
+                    if (!shouldBeAvailable)
+                    {
+                        for (int j = i + 1; j < lessons.Count; j++)
+                        {
+                            int nextLessonId = lessons[j].LessonId;
+                            if (progressByLesson.TryGetValue(nextLessonId, out var nextProg) &&
+                                (nextProg.Status == "Completed" || nextProg.Status == "Available"))
+                            {
+                                shouldBeAvailable = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    string status = shouldBeAvailable ? "Available" : "Locked";
 
                     _context.StudentProgress.Add(
                         new StudentProgressModel
@@ -114,7 +141,7 @@ namespace Code123.Areas.Student.Controllers
 
                 await _context.SaveChangesAsync();
 
-                var progressByLesson = await _context.StudentProgress
+                var refreshedProgressByLesson = await _context.StudentProgress
                     .AsNoTracking()
                     .Where(progress =>
                         progress.UserId == userId &&
@@ -123,7 +150,7 @@ namespace Code123.Areas.Student.Controllers
 
                 foreach (var lesson in lessons)
                 {
-                    if (progressByLesson.TryGetValue(
+                    if (refreshedProgressByLesson.TryGetValue(
                         lesson.LessonId, out var progress))
                     {
                         lesson.Status = progress.Status;
@@ -366,7 +393,7 @@ namespace Code123.Areas.Student.Controllers
                         ? currentQuestion.CorrectAnswer
                         : null,
 
-                 CorrectBlankAnswers = isChecked &&
+                CorrectBlankAnswers = isChecked &&
                     currentQuestion.QuestionType == "FillInTheBlanks"
                         ? DeserializeOptions(currentQuestion.BlankAnswers)
                         : []

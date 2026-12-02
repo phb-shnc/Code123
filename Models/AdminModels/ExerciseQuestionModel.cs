@@ -26,6 +26,7 @@ public class ExerciseQuestionModel : IEntity, IValidatableObject
 
     [Required]
     [StringLength(4000)]
+    [ValidateNever]
     public string Options { get; set; } = "[]";
 
     [Display(Name = "Correct Answer")]
@@ -35,10 +36,12 @@ public class ExerciseQuestionModel : IEntity, IValidatableObject
 
     [Display(Name = "Code Snippet")]
     [StringLength(50_000)]
+    [ValidateNever]
     public string CodeSnippet { get; set; } = string.Empty;
 
     [Display(Name = "Blank Answers")]
     [StringLength(50_000)]
+    [ValidateNever]
     public string BlankAnswers { get; set; } = "[]";
 
     [BindNever, ValidateNever]
@@ -130,3 +133,5 @@ public class ExerciseQuestionModel : IEntity, IValidatableObject
         }
     }
 }
+
+

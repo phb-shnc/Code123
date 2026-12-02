@@ -24,7 +24,6 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
                 .ThenInclude(l => l!.UnitsModel)
                     .ThenInclude(u => u!.LearningPathsModel);
 
-        // Filter questions by the selected Lesson.
         if (int.TryParse(Request.Query["lessonId"], out int lessonId)
             && lessonId > 0)
         {
@@ -69,6 +68,12 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
         if (model.QuestionType == "FillInTheBlanks")
         {
             model.CorrectAnswer = string.Empty;
+            model.Options = "[]";
+        }
+        else if (model.QuestionType == "MultipleChoice")
+        {
+            model.CodeSnippet = string.Empty;
+            model.BlankAnswers = "[]";
         }
 
         if (!await Context.Lessons.AnyAsync(l => l.Id == model.LessonId))
@@ -97,7 +102,6 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
     {
         await PopulateLookupsAsync(new ExerciseQuestionModel());
 
-        // Check whether a specific Lesson was selected.
         if (int.TryParse(
             Request.Query["lessonId"],
             out int lessonId) &&
@@ -136,3 +140,4 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
         return await base.Index();
     }
 }
+
