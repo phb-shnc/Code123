@@ -1,5 +1,4 @@
-﻿
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Code123.Data;
 using Code123.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -30,30 +29,30 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            // Retrieve published learning paths and their progress.
-            var learningPaths = await _context.LearningPaths
+            // Retrieve only published learning paths that the student has enrolled in.
+            var learningPaths = await _context.StudentLearningPathEnrollments
                 .AsNoTracking()
-                .Where(path => path.Status == "Published")
-                .OrderBy(path => path.DisplayOrder)
-                .ThenBy(path => path.Title)
-                .Select(path => new StudentDashboardLearningPathViewModel
+                .Where(e => e.UserId == userId && e.LearningPath!.Status == "Published")
+                .OrderBy(e => e.LearningPath!.DisplayOrder)
+                .ThenBy(e => e.LearningPath!.Title)
+                .Select(e => new StudentDashboardLearningPathViewModel
                 {
-                    LearningPathId = path.Id,
-                    Title = path.Title,
-                    Level = path.Level,
+                    LearningPathId = e.LearningPath!.Id,
+                    Title = e.LearningPath.Title,
+                    Level = e.LearningPath.Level,
 
-                    TotalLessons = path.UnitsModel
+                    TotalLessons = e.LearningPath.UnitsModel
                         .SelectMany(unit => unit.LessonsModel)
                         .Count(),
 
-                    CompletedLessons = path.UnitsModel
+                    CompletedLessons = e.LearningPath.UnitsModel
                         .SelectMany(unit => unit.LessonsModel)
                         .Count(lesson =>
                             lesson.StudentProgress.Any(progress =>
                                 progress.UserId == userId &&
                                 progress.Status == "Completed")),
 
-                    AvailableLessons = path.UnitsModel
+                    AvailableLessons = e.LearningPath.UnitsModel
                         .SelectMany(unit => unit.LessonsModel)
                         .Count(lesson =>
                             lesson.StudentProgress.Any(progress =>
@@ -83,3 +82,4 @@ namespace Code123.Areas.Student.Controllers
         }
     }
 }
+

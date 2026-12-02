@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202134950_AddQuestionProperties";
+    public override string LastMigrationId => "20261202153935_AddStudentLearningPathEnrollments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -180,6 +180,33 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         Id = 2,
                         RoleName = "Admin"
                     });
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentLearningPathEnrollmentModel", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("EnrolledAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("LearningPathId")
+                    .HasColumnType("int");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LearningPathId");
+
+                b.HasIndex("UserId", "LearningPathId")
+                    .IsUnique();
+
+                b.ToTable("StudentLearningPathEnrollments");
             });
 
         modelBuilder.Entity("Code123.Models.StudentPointHistoryModel", b =>
@@ -359,6 +386,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("UnitsModel");
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentLearningPathEnrollmentModel", b =>
+            {
+                b.HasOne("Code123.Models.LearningPathModel", "LearningPath")
+                    .WithMany()
+                    .HasForeignKey("LearningPathId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Code123.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("LearningPath");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Code123.Models.StudentPointHistoryModel", b =>

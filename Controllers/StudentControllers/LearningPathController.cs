@@ -20,27 +20,108 @@ namespace Code123.Areas.Student.Controllers
             _context = context;
         }
 
-        // Display published learning paths.
+        // Display enrolled and available learning paths.
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var learningPaths = await _context.LearningPaths
+            if (!int.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out int userId))
+            {
+                return Forbid();
+            }
+
+            var publishedPaths = await _context.LearningPaths
                 .AsNoTracking()
                 .Where(path => path.Status == "Published")
                 .OrderBy(path => path.DisplayOrder)
                 .ThenBy(path => path.Title)
                 .ToListAsync();
 
+            var enrolledPathIds = await _context.StudentLearningPathEnrollments
+                .Where(e => e.UserId == userId)
+                .Select(e => e.LearningPathId)
+                .ToListAsync();
+
+            var enrolledPaths = publishedPaths
+                .Where(path => enrolledPathIds.Contains(path.Id))
+                .ToList();
+
+            var availablePaths = publishedPaths
+                .Where(path => !enrolledPathIds.Contains(path.Id))
+                .ToList();
+
+            var model = new StudentLearningPathListViewModel
+            {
+                EnrolledLearningPaths = enrolledPaths,
+                AvailableLearningPaths = availablePaths
+            };
+
             return View(
                 "~/Views/Student/LearningPath/Index.cshtml",
-                learningPaths
+                model
             );
+        }
+
+        // Enroll a student in a learning path.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Enroll(int id)
+        {
+            if (!int.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out int userId))
+            {
+                return Forbid();
+            }
+
+            var learningPath = await _context.LearningPaths
+                .AsNoTracking()
+                .FirstOrDefaultAsync(path => path.Id == id && path.Status == "Published");
+
+            if (learningPath == null)
+                return NotFound();
+
+            bool alreadyEnrolled = await _context.StudentLearningPathEnrollments
+                .AnyAsync(e => e.UserId == userId && e.LearningPathId == id);
+
+            if (!alreadyEnrolled)
+            {
+                _context.StudentLearningPathEnrollments.Add(
+                    new StudentLearningPathEnrollmentModel
+                    {
+                        UserId = userId,
+                        LearningPathId = id,
+                        EnrolledAt = DateTime.UtcNow
+                    });
+
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction(nameof(Lessons), new { id });
         }
 
         // Display lessons belonging to a selected learning path.
         [HttpGet]
         public async Task<IActionResult> Lessons(int id)
         {
+            if (!int.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out int userId))
+            {
+                return Forbid();
+            }
+
+            // Verify that the student is enrolled in this learning path.
+            bool isEnrolled = await _context.StudentLearningPathEnrollments
+                .AnyAsync(e => e.UserId == userId && e.LearningPathId == id);
+
+            if (!isEnrolled)
+            {
+                TempData["Message"] = "You must enroll in this learning path before accessing its lessons.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var learningPath = await _context.LearningPaths
                 .AsNoTracking()
                 .FirstOrDefaultAsync(path =>
@@ -48,13 +129,6 @@ namespace Code123.Areas.Student.Controllers
 
             if (learningPath == null)
                 return NotFound();
-
-            if (!int.TryParse(
-                User.FindFirstValue(ClaimTypes.NameIdentifier),
-                out int userId))
-            {
-                return Forbid();
-            }
 
             var lessons = await _context.Lessons
                 .AsNoTracking()
@@ -944,3 +1018,4 @@ namespace Code123.Areas.Student.Controllers
         }
     }
 }
+

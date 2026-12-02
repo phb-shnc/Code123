@@ -17,6 +17,7 @@ namespace Code123.Data
         public DbSet<ExerciseQuestionModel> ExerciseQuestions { get; set; } = null!;
         public DbSet<StudentProgressModel> StudentProgress { get; set; } = null!;
         public DbSet<StudentPointHistoryModel> StudentPointHistory { get; set; } = null!;
+        public DbSet<StudentLearningPathEnrollmentModel> StudentLearningPathEnrollments { get; set; } = null!;
 
         // Registration & Identity DB Sets
         public DbSet<User> Users => Set<User>();
@@ -196,6 +197,25 @@ namespace Code123.Data
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(p => new { p.UserId, p.EarnedAt });
+            });
+
+            // Student Learning Path Enrollment Configuration
+            modelBuilder.Entity<StudentLearningPathEnrollmentModel>(entity =>
+            {
+                entity.ToTable("StudentLearningPathEnrollments");
+
+                entity.HasIndex(e => new { e.UserId, e.LearningPathId })
+                    .IsUnique();
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.LearningPath)
+                    .WithMany()
+                    .HasForeignKey(e => e.LearningPathId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }
