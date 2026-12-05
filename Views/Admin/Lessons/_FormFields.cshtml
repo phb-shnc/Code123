@@ -2,36 +2,36 @@
 
 <div class="space-y-4">
     <div>
-        <label asp-for="UnitId" class="mb-1 block text-sm font-medium text-stone-700"></label>
+        <label asp-for="UnitId" class="block text-sm font-medium text-slate-300 mb-1">Unit</label>
         <select asp-for="UnitId"
                 asp-items="ViewBag.UnitId"
-                class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">
+                class="w-full rounded-2xl border border-sky-500/20 bg-slate-900/80 px-4 py-3 text-sm text-white focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400 shadow-inner">
             <option value="">Select a unit</option>
         </select>
-        <span asp-validation-for="UnitId" class="text-sm text-red-600"></span>
+        <span asp-validation-for="UnitId" class="mt-1 block text-sm text-rose-400"></span>
     </div>
 
     <div>
-        <label asp-for="Title" class="mb-1 block text-sm font-medium text-stone-700"></label>
+        <label asp-for="Title" class="block text-sm font-medium text-slate-300 mb-1">Lesson Title</label>
         <input asp-for="Title"
-               class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"
+               class="w-full rounded-2xl border border-sky-500/20 bg-slate-900/80 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400 shadow-inner"
                placeholder="Enter lesson title" />
-        <span asp-validation-for="Title" class="text-sm text-red-600"></span>
+        <span asp-validation-for="Title" class="mt-1 block text-sm text-rose-400"></span>
     </div>
 
     <div>
-        <label asp-for="Content" class="mb-2 block text-sm font-medium text-stone-700">
+        <label asp-for="Content" class="mb-2 block text-sm font-medium text-slate-300">
             Lesson Content
         </label>
 
-        <div class="overflow-hidden rounded-lg border border-stone-300 bg-white">
+        <div class="overflow-hidden rounded-2xl border border-sky-500/20 bg-slate-950/60 shadow-xl">
 
             <!-- Editor Toolbar -->
             <div id="lessonEditorToolbar"
-                 class="flex flex-wrap items-center gap-1 border-b border-stone-200 bg-stone-50 p-2">
+                 class="flex flex-wrap items-center gap-1 border-b border-sky-500/20 bg-slate-900/9onda p-2 text-slate-200">
 
                 <span class="ql-formats">
-                    <select class="ql-header">
+                    <select class="ql-header bg-slate-800 text-white border border-sky-500/30 rounded px-1">
                         <option value="1">Heading 1</option>
                         <option value="2">Heading 2</option>
                         <option selected>Normal</option>
@@ -66,7 +66,7 @@
 
             <!-- Rich Text Editor -->
             <div id="lessonEditor"
-                 class="min-h-[250px] text-sm">
+                 class="min-h-[250px] text-sm text-white p-3">
             </div>
 
         </div>
@@ -76,9 +76,9 @@
                   id="Content"
                   hidden></textarea>
 
-        <span asp-validation-for="Content" class="text-sm text-red-600"></span>
+        <span asp-validation-for="Content" class="mt-1 block text-sm text-rose-400"></span>
 
-        <p class="mt-1 text-xs text-stone-500">
+        <p class="mt-2 text-xs text-slate-400">
             Use the toolbar to format text, create code blocks, and organize your lesson.
         </p>
     </div>
