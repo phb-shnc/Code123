@@ -1,54 +1,94 @@
 @model Code123.RegistrationModels.ViewModels.SignupViewModel
 @{
     ViewData["Title"] = "Sign Up";
+    Layout = null;
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        <h2 class="mb-4">Create an Account</h2>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/codequest-auth.css" />
+</head>
+<body class="auth-body">
 
-        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
-
-        <form asp-action="Signup" method="post">
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" class="form-control" autocomplete="email" />
-                <span asp-validation-for="Email" class="text-danger"></span>
+    <div class="auth-split-container">
+        
+        <!-- Left Branding & Features Column -->
+        <div class="auth-left-col">
+            <div class="logo-wrapper-stacked">
+                <img src="~/images/codequest-stacked-logo.png" alt="CODE QUEST" class="logo-stacked" />
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" autocomplete="name" />
-                <span asp-validation-for="Name" class="text-danger"></span>
+            <div class="community-heading">
+                <h2>Join the CodeQuest <span class="highlight-text">Community!</span></h2>
+                <p>Start your coding journey, learn new skills, and reach new levels.</p>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Username" class="form-label"></label>
-                <input asp-for="Username" class="form-control" autocomplete="username" />
-                <span asp-validation-for="Username" class="text-danger"></span>
+            <ul class="feature-list">
+                <li><span class="check-icon">✓</span> Access Learning paths and lessons</li>
+                <li><span class="check-icon">✓</span> Complete exercises and challenges</li>
+                <li><span class="check-icon">✓</span> Track your progress</li>
+            </ul>
+        </div>
+
+        <!-- Right Glassmorphism Form Column -->
+        <div class="auth-right-col">
+            <div class="auth-card">
+                <div class="auth-form-header">
+                    <h2>Create an account</h2>
+                    <p>Start your journey with CodeQuest today!</p>
+                </div>
+
+                <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+                <form asp-action="Signup" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label">Full name</label>
+                        <input asp-for="Name" class="form-control w-100" placeholder="Enter your full name" autocomplete="name" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Username" class="form-label">Username</label>
+                        <input asp-for="Username" class="form-control w-100" placeholder="Enter your username" autocomplete="username" />
+                        <span asp-validation-for="Username" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label">Email address</label>
+                        <input asp-for="Email" class="form-control w-100" placeholder="Enter your email address" autocomplete="email" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <input asp-for="Password" class="form-control w-100" placeholder="Create a password" autocomplete="new-password" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ConfirmPassword" class="form-label">Confirm password</label>
+                        <input asp-for="ConfirmPassword" class="form-control w-100" placeholder="Confirm your password" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-custom-submit w-100">Sign Up</button>
+                </form>
+
+                <div class="auth-footer-link">
+                    <span>Already have an account?</span> <a asp-action="Login">Log in</a>
+                </div>
             </div>
+        </div>
 
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label"></label>
-                <input asp-for="Password" class="form-control" autocomplete="new-password" />
-                <span asp-validation-for="Password" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="ConfirmPassword" class="form-label"></label>
-                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
-                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-            </div>
-
-            <button type="submit" class="btn btn-success w-100">Sign Up</button>
-        </form>
-
-        <p class="mt-3 text-center">
-            Already registered? <a asp-action="Login">Log in</a>
-        </p>
     </div>
-</div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+    @section Scripts {
+        <partial name="_ValidationScriptsPartial" />
+    }
+</body>
+</html>

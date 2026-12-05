@@ -172,17 +172,17 @@ namespace Code123.Controllers
         {
             if (isAdmin)
             {
-                return RedirectToAction("Index", "Home");
+                // Redirect admins to their dashboard (adjust route as needed)
+                return Redirect("/Admin/Dashboard");
             }
 
-            // Students can still go directly to their dashboard or home
             if (isStudent)
             {
                 return Redirect("/Student/Dashboard");
             }
 
-            return RedirectToAction("Index", "Home");
+            // Fallback for authenticated users without a specific role
+            return Redirect("/Student/Dashboard");
         }
     }
-    
 }
