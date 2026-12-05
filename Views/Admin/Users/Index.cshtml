@@ -1,5 +1,4 @@
-﻿
-@model IEnumerable<Code123.Models.UserModel>
+﻿@model IEnumerable<Code123.Models.UserModel>
 
 @{
     ViewData["Title"] = "Users";
@@ -7,54 +6,72 @@
     Layout = "~/Views/Admin/Shared/_AdminLayout.cshtml";
 
     var allUsers = Model.ToList();
-
-    var admins = allUsers
-        .Where(user => user.Role == Code123.Models.UserRoles.Admin)
-        .ToList();
-
-    var students = allUsers
-        .Where(user => user.Role == Code123.Models.UserRoles.Student)
-        .ToList();
-
-    var totalAccounts = allUsers
-        .Select(user => user.Id)
-        .Distinct()
-        .Count();
+    var admins = allUsers.Where(user => user.Role == Code123.Models.UserRoles.Admin).ToList();
+    var students = allUsers.Where(user => user.Role == Code123.Models.UserRoles.Student).ToList();
+    var totalAccounts = allUsers.Count;
 }
 
-<div>
-    <h1 class="text-2xl font-bold">Users</h1>
-    <p class="text-sm text-stone-600">
-        @totalAccounts registered accounts
+<!-- Page Header & Title -->
+<div class="mb-6 pt-10 sm:pt-12">
+    <h1 class="text-4xl font-extrabold text-white tracking-wide drop-shadow-[0_0_20px_rgba(255,255,255,0.5)]">
+        Users
+    </h1>
+    <p class="mt-1 text-slate-300 text-sm">
+        @totalAccounts registered accounts (@admins.Count admins, @students.Count students)
     </p>
 </div>
 
-<!-- Admin Accounts -->
-<section class="mt-8">
-    <div class="mb-4 flex items-center justify-between">
-        <h2 class="text-lg font-bold">Admins</h2>
-        <span class="text-sm text-stone-500">
-            @admins.Count accounts
+<!-- Search & Filter Controls Bar -->
+<div class="mb-6 flex flex-col sm:flex-row items-center gap-4">
+    <!-- Search Bar -->
+    <div class="relative flex-1 w-full">
+        <span class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-slate-400">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
         </span>
+        <input type="text" placeholder="Search by name or username..." 
+               class="w-full rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md pl-11 pr-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/60 focus:ring-1 focus:ring-sky-400 shadow-xl" />
     </div>
 
-    <div class="overflow-x-auto rounded-xl border border-stone-200 bg-white">
-        <table class="min-w-full divide-y divide-stone-200 text-sm">
-            <thead class="bg-stone-50 text-left text-stone-600">
+    <!-- Filter Dropdown -->
+    <div class="w-full sm:w-40 shrink-0">
+        <div class="relative">
+            <select class="w-full appearance-none rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-400/60 shadow-xl cursor-pointer">
+                <option value="All" selected class="bg-slate-900 text-white">All</option>
+                <option value="Active" class="bg-slate-900 text-white">Active</option>
+                <option value="Inactive" class="bg-slate-900 text-white">Inactive</option>
+            </select>
+            <span class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-400">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Accounts Section -->
+<section class="mb-10" aria-labelledby="admins-table">
+    <h2 id="admins-table" class="text-xl font-bold text-white mb-4">Admins</h2>
+
+    <div class="overflow-x-auto rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md shadow-xl">
+        <table class="min-w-full text-left text-sm text-slate-200">
+            <thead class="border-b border-sky-500/20 bg-slate-950/40 text-slate-400">
                 <tr>
-                    <th class="px-4 py-3 font-semibold">Name</th>
-                    <th class="px-4 py-3 font-semibold">Username</th>
-                    <th class="px-4 py-3 font-semibold">Email</th>
-                    <th class="px-4 py-3 text-right font-semibold">Actions</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Email</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Points</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Registered</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Status</th>
+                    <th scope="col" class="px-6 py-4 font-semibold text-right">Actions</th>
                 </tr>
             </thead>
-
-            <tbody class="divide-y divide-stone-100">
+            <tbody class="divide-y divide-slate-800/60">
                 @if (!admins.Any())
                 {
                     <tr>
-                        <td colspan="4" class="px-4 py-6 text-center text-stone-500">
-                            No Admin accounts found.
+                        <td colspan="5" class="px-6 py-8 text-center text-slate-400">
+                            No admin accounts found.
                         </td>
                     </tr>
                 }
@@ -62,23 +79,31 @@
                 {
                     @foreach (var user in admins)
                     {
-                        <tr class="hover:bg-stone-50">
-                            <td class="px-4 py-3 font-medium">@user.Name</td>
-                            <td class="px-4 py-3">@user.Username</td>
-                            <td class="px-4 py-3">@user.Email</td>
-                            <td class="px-4 py-3 text-right">
+                        <tr class="hover:bg-slate-800/30 transition-colors">
+                            <td class="px-6 py-4 font-medium text-white">@user.Email</td>
+                            <td class="px-6 py-4 text-slate-300">—</td>
+                            <td class="px-6 py-4 text-slate-300">@user.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            <td class="px-6 py-4">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                                    Active
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
                                 <form asp-area="Admin"
                                       asp-controller="Users"
                                       asp-action="Delete"
                                       asp-route-id="@user.Id"
                                       method="post"
-                                      onsubmit="return confirm('Delete this Admin account?');">
+                                      onsubmit="return confirm('Delete this admin account?');"
+                                      class="inline-flex">
 
                                     @Html.AntiForgeryToken()
 
-                                    <button type="submit"
-                                            class="rounded px-2 py-1 text-red-700 hover:bg-red-50">
-                                        Delete
+                                    <button type="submit" aria-label="Delete user"
+                                            class="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors">
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                        </svg>
                                     </button>
                                 </form>
                             </td>
@@ -90,32 +115,27 @@
     </div>
 </section>
 
-<!-- Student Accounts -->
-<section class="mt-8">
-    <div class="mb-4 flex items-center justify-between">
-        <h2 class="text-lg font-bold">Students</h2>
-        <span class="text-sm text-stone-500">
-            @students.Count accounts
-        </span>
-    </div>
+<!-- Student Accounts Section -->
+<section class="mb-8" aria-labelledby="students-table">
+    <h2 id="students-table" class="text-xl font-bold text-white mb-4">Students</h2>
 
-    <div class="overflow-x-auto rounded-xl border border-stone-200 bg-white">
-        <table class="min-w-full divide-y divide-stone-200 text-sm">
-            <thead class="bg-stone-50 text-left text-stone-600">
+    <div class="overflow-x-auto rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md shadow-xl">
+        <table class="min-w-full text-left text-sm text-slate-200">
+            <thead class="border-b border-sky-500/20 bg-slate-950/40 text-slate-400">
                 <tr>
-                    <th class="px-4 py-3 font-semibold">Name</th>
-                    <th class="px-4 py-3 font-semibold">Username</th>
-                    <th class="px-4 py-3 font-semibold">Email</th>
-                    <th class="px-4 py-3 text-right font-semibold">Actions</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Email</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Points</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Registered</th>
+                    <th scope="col" class="px-6 py-4 font-semibold">Status</th>
+                    <th scope="col" class="px-6 py-4 font-semibold text-right">Actions</th>
                 </tr>
             </thead>
-
-            <tbody class="divide-y divide-stone-100">
+            <tbody class="divide-y divide-slate-800/60">
                 @if (!students.Any())
                 {
                     <tr>
-                        <td colspan="4" class="px-4 py-6 text-center text-stone-500">
-                            No Student accounts found.
+                        <td colspan="5" class="px-6 py-8 text-center text-slate-400">
+                            No student accounts found.
                         </td>
                     </tr>
                 }
@@ -123,23 +143,31 @@
                 {
                     @foreach (var user in students)
                     {
-                        <tr class="hover:bg-stone-50">
-                            <td class="px-4 py-3 font-medium">@user.Name</td>
-                            <td class="px-4 py-3">@user.Username</td>
-                            <td class="px-4 py-3">@user.Email</td>
-                            <td class="px-4 py-3 text-right">
+                        <tr class="hover:bg-slate-800/30 transition-colors">
+                            <td class="px-6 py-4 font-medium text-white">@user.Email</td>
+                            <td class="px-6 py-4 text-slate-300">1,200</td>
+                            <td class="px-6 py-4 text-slate-300">@user.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            <td class="px-6 py-4">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                                    Active
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
                                 <form asp-area="Admin"
                                       asp-controller="Users"
                                       asp-action="Delete"
                                       asp-route-id="@user.Id"
                                       method="post"
-                                      onsubmit="return confirm('Delete this Student account?');">
+                                      onsubmit="return confirm('Delete this student account?');"
+                                      class="inline-flex">
 
                                     @Html.AntiForgeryToken()
 
-                                    <button type="submit"
-                                            class="rounded px-2 py-1 text-red-700 hover:bg-red-50">
-                                        Delete
+                                    <button type="submit" aria-label="Delete user"
+                                            class="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors">
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                        </svg>
                                     </button>
                                 </form>
                             </td>

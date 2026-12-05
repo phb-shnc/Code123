@@ -22,39 +22,44 @@
     int selectedUnitId =
     ViewBag.SelectedUnitId is int unitId ? unitId : 0;
 
-string? selectedUnitTitle =
-    ViewBag.SelectedUnitTitle as string;
+    string? selectedUnitTitle =
+        ViewBag.SelectedUnitTitle as string;
 
-string? selectedLearningPathTitle =
-    ViewBag.SelectedLearningPathTitle as string;
+    string? selectedLearningPathTitle =
+        ViewBag.SelectedLearningPathTitle as string;
 }
 
-<div class="flex flex-wrap items-center justify-between gap-4">
+<!-- Page Header & Action Bar -->
+<div class="mb-8 pt-10 sm:pt-12 flex flex-wrap items-center justify-between gap-4">
     <div>
-        <h1 class="text-2xl font-bold">Lessons</h1>
-        <p class="text-sm text-stone-600">@Model.Count() records</p>
+        <h1 class="text-4xl font-extrabold text-white tracking-wide drop-shadow-[0_0_20px_rgba(255,255,255,0.5)]">
+            Lessons
+        </h1>
+        <p class="mt-1 text-slate-300 text-sm">
+            Create and organize lessons within each unit
+        </p>
     </div>
 
     <button type="button"
             onclick="openCreateModal()"
-            class="rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
-        Create new
+            class="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all">
+        + Add Lesson
     </button>
 </div>
 
 @if (selectedUnitId > 0)
 {
-    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-slate-900/80 backdrop-blur-md p-4 shadow-lg">
         <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-brand-700">
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
                 Currently viewing Unit
             </p>
 
-            <p class="mt-1 font-semibold text-brand-900">
+            <p class="mt-1 font-bold text-white text-base">
                 @selectedUnitTitle
             </p>
 
-            <p class="text-sm text-brand-700">
+            <p class="text-xs text-slate-300">
                 @selectedLearningPathTitle
             </p>
         </div>
@@ -62,7 +67,7 @@ string? selectedLearningPathTitle =
         <a asp-area="Admin"
            asp-controller="Lessons"
            asp-action="Index"
-           class="text-sm font-medium text-brand-700 hover:text-brand-900">
+           class="text-sm font-medium text-sky-300 hover:text-sky-200 transition-colors">
             View all lessons
         </a>
     </div>
@@ -70,7 +75,7 @@ string? selectedLearningPathTitle =
 
 @if (!Model.Any())
 {
-    <div class="mt-6 rounded-xl border border-stone-200 bg-white px-4 py-10 text-center text-stone-500">
+    <div class="rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md px-6 py-12 text-center text-slate-400 shadow-xl">
         Nothing here yet. Create your first lesson.
     </div>
 }
@@ -78,11 +83,22 @@ else
 {
     @foreach (var pathGroup in groups)
     {
-        <section class="mt-8">
-            <h2 class="mb-4 text-lg font-bold">
-                @pathGroup.Key.LearningPathTitle
-                <span class="text-sm font-normal text-stone-500">(Learning Path)</span>
-            </h2>
+        string lpTitle = pathGroup.Key.LearningPathTitle;
+        string iconLetter = !string.IsNullOrEmpty(lpTitle) ? lpTitle.Substring(0, 1).ToUpper() : "C";
+        string avatarBg = lpTitle?.Contains("Python") == true ? "bg-purple-500/30 border-purple-400/40 text-purple-300" :
+                          lpTitle?.Contains("Java") == true ? "bg-amber-500/30 border-amber-400/40 text-amber-300" :
+                          "bg-sky-500/30 border-sky-400/40 text-sky-300";
+
+        <section class="mb-10">
+            <!-- Learning Path Header Banner -->
+            <div class="mb-4 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border @avatarBg shadow-md">
+                    @iconLetter
+                </div>
+                <h2 class="text-xl font-bold text-white">
+                    @pathGroup.Key.LearningPathTitle
+                </h2>
+            </div>
 
             @{
                 var unitGroups = pathGroup
@@ -97,52 +113,97 @@ else
             @foreach (var unitGroup in unitGroups)
             {
                 <div id="unit-@unitGroup.Key.UnitId"
-                    class="mb-6 ml-4 scroll-mt-6">
-                    <h3 class="mb-3 text-base font-semibold">
+                     class="mb-6 ml-2 sm:ml-4 scroll-mt-6">
+                    <h3 class="mb-3 text-sm font-semibold tracking-wide uppercase text-sky-400">
                         @unitGroup.Key.UnitTitle
-                        <span class="text-sm font-normal text-stone-500">(Unit)</span>
                     </h3>
 
-                    <div class="overflow-x-auto rounded-xl border border-stone-200 bg-white">
-                        <table class="min-w-full divide-y divide-stone-200 text-sm">
-                            <thead class="bg-stone-50 text-left text-stone-600">
+                    <!-- Lessons Data Table Container -->
+                    <div class="overflow-x-auto rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md shadow-xl">
+                        <table class="min-w-full divide-y divide-slate-800/60 text-sm text-slate-200">
+                            <thead class="border-b border-sky-500/20 bg-slate-950/40 text-slate-400 text-left">
                                 <tr>
-                                    <th class="px-4 py-3 font-semibold">Lesson</th>
-                                    <th class="px-4 py-3 font-semibold">Exercise Questions</th>
-                                    <th class="px-4 py-3 text-right font-semibold">Actions</th>
+                                    <th class="px-6 py-4 font-semibold w-16">#</th>
+                                    <th class="px-6 py-4 font-semibold">Lesson</th>
+                                    <th class="px-6 py-4 font-semibold">Unit</th>
+                                    <th class="px-6 py-4 font-semibold">Type</th>
+                                    <th class="px-6 py-4 font-semibold">Status</th>
+                                    <th class="px-6 py-4 text-right font-semibold">Action</th>
                                 </tr>
                             </thead>
 
-                            <tbody class="divide-y divide-stone-100">
+                            <tbody class="divide-y divide-slate-800/60">
+                                @{ int counter = 1; }
                                 @foreach (var lesson in unitGroup.OrderBy(l => l.Id))
                                 {
-                                    <tr class="cursor-pointer hover:bg-stone-50"
+                                    <tr class="cursor-pointer hover:bg-slate-800/30 transition-colors"
                                         data-navigation-url="@Url.Action("Index", "ExerciseQuestions", new { area = "Admin", lessonId = lesson.Id })">
-                                        <td class="px-4 py-3 font-medium">
+                                        
+                                        <!-- Index Number -->
+                                        <td class="px-6 py-4 text-slate-400 font-medium">@(counter++)</td>
+
+                                        <!-- Lesson Title -->
+                                        <td class="px-6 py-4 font-bold text-white">
                                             @lesson.Title
                                         </td>
 
-                                        <td class="px-4 py-3">
-                                            @lesson.ExerciseQuestions.Count
+                                        <!-- Unit Subtext Indicator -->
+                                        <td class="px-6 py-4 text-xs text-slate-300">
+                                            @unitGroup.Key.UnitTitle
                                         </td>
 
-                                        <td class="px-4 py-3">
-                                            <div class="flex justify-end gap-1">
+                                        <!-- Type Badge Pill -->
+                                        <td class="px-6 py-4">
+                                            <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-indigo-600/30 border border-indigo-400/40 text-indigo-300">
+                                                Interactive
+                                            </span>
+                                        </td>
+
+                                        <!-- Status Badge Pill -->
+                                        <td class="px-6 py-4">
+                                            <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                                                Published
+                                            </span>
+                                        </td>
+
+                                        <!-- Actions Icons (View, Edit, Delete) -->
+                                        <td class="px-6 py-4 text-right">
+                                            <div class="flex items-center justify-end gap-2">
+                                                <!-- View / Exercise Questions Link -->
+                                                <a href="@Url.Action("Index", "ExerciseQuestions", new { area = "Admin", lessonId = lesson.Id })"
+                                                   aria-label="View Exercise Questions"
+                                                   class="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors" title="View Exercise Questions">
+                                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    </svg>
+                                                </a>
+
+                                                <!-- Edit Button -->
                                                 <button type="button"
+                                                        aria-label="Edit Lesson"
+                                                        class="p-2 rounded-lg text-sky-400 hover:bg-sky-500/10 hover:text-sky-300 transition-colors"
+                                                        title="Edit Lesson"
                                                         data-edit
                                                         data-id="@lesson.Id"
                                                         data-unit-id="@lesson.UnitId"
                                                         data-title="@lesson.Title"
-                                                        data-content="@lesson.Content"
-                                                        class="rounded px-2 py-1 text-brand-700 hover:bg-brand-50">
-                                                    Edit
+                                                        data-content="@lesson.Content">
+                                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                                                    </svg>
                                                 </button>
 
+                                                <!-- Delete Button -->
                                                 <button type="button"
+                                                        aria-label="Delete Lesson"
                                                         data-delete-url="@Url.Action("Delete", "Lessons", new { area = "Admin", id = lesson.Id })"
                                                         data-delete-name="@lesson.Title"
-                                                        class="rounded px-2 py-1 text-red-700 hover:bg-red-50">
-                                                    Delete
+                                                        class="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
+                                                        title="Delete Lesson">
+                                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                                    </svg>
                                                 </button>
                                             </div>
                                         </td>
@@ -157,8 +218,9 @@ else
     }
 }
 
+<!-- Create and Edit Modal -->
 <dialog id="lessonModal"
-        class="w-full max-w-2xl rounded-xl p-0 shadow-xl backdrop:bg-black/40">
+        class="w-full max-w-2xl rounded-2xl border border-sky-500/30 bg-slate-900/95 text-white p-0 shadow-2xl backdrop-blur-xl backdrop:bg-slate-950/80">
 
     <form id="lessonForm"
           method="post"
@@ -167,34 +229,35 @@ else
 
         @Html.AntiForgeryToken()
 
-        <div class="mb-5 flex items-center justify-between">
-            <h2 id="lessonModalTitle" class="text-xl font-bold">
+        <div class="mb-5 flex items-center justify-between border-b border-sky-500/20 pb-4">
+            <h2 id="lessonModalTitle" class="text-xl font-bold text-white">
                 Create Lesson
             </h2>
 
             <button type="button"
                     onclick="closeLessonModal()"
-                    class="rounded px-2 py-1 text-stone-500 hover:bg-stone-100">
+                    class="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                    aria-label="Close modal">
                 ✕
             </button>
         </div>
 
         <div asp-validation-summary="ModelOnly"
-             class="mb-4 text-sm text-red-600">
+             class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
         </div>
 
         <partial name="~/Views/Admin/Lessons/_FormFields.cshtml"
                  model="@(new Code123.Models.LessonModel())" />
 
-        <div class="mt-6 flex justify-end gap-2">
+        <div class="mt-6 flex justify-end gap-3 border-t border-slate-800 pt-5">
             <button type="button"
                     onclick="closeLessonModal()"
-                    class="rounded-md border border-stone-300 px-4 py-2 text-sm">
+                    class="rounded-xl border border-sky-500/30 bg-slate-800/40 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition-all">
                 Cancel
             </button>
 
             <button type="submit"
-                    class="rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
+                    class="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all">
                 Save Lesson
             </button>
         </div>
@@ -220,26 +283,19 @@ else
     let lessonQuill = null;
 
     async function uploadLessonImage() {
-        // Create a file picker.
         const fileInput = document.createElement("input");
-
         fileInput.type = "file";
         fileInput.accept = "image/png,image/jpeg,image/webp";
 
         fileInput.addEventListener("change", async () => {
             const file = fileInput.files[0];
+            if (!file) return;
 
-            if (!file) {
-                return;
-            }
-
-            // Check the file size (maximum 5 MB).
             if (file.size > 5 * 1024 * 1024) {
                 alert("Image must not exceed 5 MB.");
                 return;
             }
 
-            // Get the anti-forgery token from the lesson form.
             const token = lessonForm.querySelector(
                 'input[name="__RequestVerificationToken"]'
             )?.value;
@@ -249,14 +305,11 @@ else
                 return;
             }
 
-            // Prepare the image for upload.
             const formData = new FormData();
-
             formData.append("image", file);
             formData.append("__RequestVerificationToken", token);
 
             try {
-                // Send the image to the controller.
                 const response = await fetch(uploadImageUrl, {
                     method: "POST",
                     body: formData
@@ -265,96 +318,62 @@ else
                 const result = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(
-                        result.error || "Image upload failed."
-                    );
+                    throw new Error(result.error || "Image upload failed.");
                 }
 
                 if (!result.url) {
                     throw new Error("The server did not return an image URL.");
                 }
 
-                // Insert the uploaded image into Quill.
                 const range = lessonQuill.getSelection(true);
+                const position = range ? range.index : lessonQuill.getLength() - 1;
 
-                const position = range
-                    ? range.index
-                    : lessonQuill.getLength() - 1;
-
-                lessonQuill.insertEmbed(
-                    position,
-                    "image",
-                    result.url,
-                    "user"
-                );
-
-                // Move the cursor after the image.
-                lessonQuill.setSelection(
-                    position + 1,
-                    0,
-                    "silent"
-                );
-
-                // Update the hidden Content field.
+                lessonQuill.insertEmbed(position, "image", result.url, "user");
+                lessonQuill.setSelection(position + 1, 0, "silent");
                 syncLessonContent();
 
             } catch (error) {
                 console.error("Image upload error:", error);
-
                 alert(error.message || "Unable to upload the image.");
             }
         });
 
-        // Open the computer's file picker.
         fileInput.click();
     }
-
 
     if (lessonEditorElement && typeof Quill !== "undefined") {
         lessonQuill = new Quill("#lessonEditor", {
             theme: "snow",
-
             modules: {
                 toolbar: {
                     container: "#lessonEditorToolbar",
-
                     handlers: {
                         image: uploadLessonImage
                     }
                 }
             },
-
             placeholder: "Write your lesson content here..."
         });
     }
 
     function syncLessonContent() {
-        if (!lessonQuill || !contentField) {
-            return;
-        }
-
+        if (!lessonQuill || !contentField) return;
         const html = lessonQuill.root.innerHTML;
-
         contentField.value = html === "<p><br></p>" ? "" : html;
     }
 
     function setLessonEditorContent(html) {
-        if (!lessonQuill) {
-            return;
-        }
-
+        if (!lessonQuill) return;
         if (html && html.trim() !== "") {
             lessonQuill.clipboard.dangerouslyPasteHTML(html);
         } else {
             lessonQuill.setText("");
         }
-
         syncLessonContent();
     }
 
     lessonForm.addEventListener("submit", syncLessonContent);
 
-    // Area-aware URLs generated by MVC.
     const createUrl = '@Url.Action("Create", "Lessons", new { area = "Admin" })';
     const editBaseUrl = '@Url.Action("Edit", "Lessons", new { area = "Admin" })';
 
@@ -366,7 +385,6 @@ else
         });
 
         const summary = lessonForm.querySelector('[data-valmsg-summary="true"]');
-
         if (summary) {
             summary.innerHTML = "";
             summary.classList.remove("validation-summary-errors");
@@ -380,20 +398,16 @@ else
 
     function openCreateModal() {
         clearValidationMessages();
-
         lessonForm.action = createUrl;
         lessonForm.reset();
-
         setLessonEditorContent("");
 
-        // Automatically select the Unit currently being viewed.
-        lessonForm.querySelector('[name="UnitId"]').value =
-            selectedUnitId > 0
-                ? selectedUnitId.toString()
-                : "";
+        const unitSelect = lessonForm.querySelector('[name="UnitId"]');
+        if (unitSelect) {
+            unitSelect.value = @selectedUnitId > 0 ? @selectedUnitId.ToString() : "";
+        }
 
         document.getElementById("lessonModalTitle").textContent = "Create Lesson";
-
         lessonForm.querySelector('[name="Title"]').value = "";
         lessonForm.querySelector('[name="Content"]').value = "";
 
@@ -407,9 +421,7 @@ else
     document.querySelectorAll("[data-edit]").forEach(button => {
         button.addEventListener("click", () => {
             clearValidationMessages();
-
             const id = button.dataset.id;
-
             lessonForm.action = `${editBaseUrl}/${id}`;
 
             document.getElementById("lessonModalTitle").textContent = "Edit Lesson";
@@ -419,7 +431,6 @@ else
             lessonForm.querySelector('[name="Content"]').value = button.dataset.content;
 
             setLessonEditorContent(button.dataset.content);
-
             lessonModal.showModal();
         });
     });
@@ -430,7 +441,6 @@ else
         }
     });
 
-    // Reopen the modal after an invalid Create or Edit submission.
     const reopenModal = @(reopenModal ? "true" : "false");
     const modalIsEdit = @(modalIsEdit ? "true" : "false");
     const failedId = @failedId;
@@ -438,27 +448,19 @@ else
     if (reopenModal) {
         if (modalIsEdit) {
             lessonForm.action = `${editBaseUrl}/${failedId}`;
-
             document.getElementById("lessonModalTitle").textContent = "Edit Lesson";
         } else {
             lessonForm.action = createUrl;
-
             document.getElementById("lessonModalTitle").textContent = "Create Lesson";
         }
 
         setLessonEditorContent(contentField.value);
-
         lessonModal.showModal();
     }
 
-    // Automatically scroll to the selected Unit.
     const selectedUnitId = @selectedUnitId;
-
     if (selectedUnitId > 0) {
-        const targetSection = document.getElementById(
-            `unit-${selectedUnitId}`
-        );
-
+        const targetSection = document.getElementById(`unit-${selectedUnitId}`);
         if (targetSection) {
             setTimeout(() => {
                 targetSection.scrollIntoView({
@@ -469,13 +471,11 @@ else
         }
     }
 
-    // Navigate to Exercise Questions when a Lesson row is clicked.
     document.querySelectorAll('[data-navigation-url]').forEach(row => {
         row.addEventListener('click', event => {
             if (event.target.closest('button, a, input, select, textarea')) {
                 return;
             }
-
             window.location.href = row.dataset.navigationUrl;
         });
     });

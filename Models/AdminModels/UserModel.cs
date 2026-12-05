@@ -32,4 +32,8 @@ public class UserModel : IEntity
 
     [NotMapped, DataType(DataType.Password), StringLength(72, MinimumLength = 8)]
     public string? Password { get; set; }
+
+    // Added to support registration date tracking in views
+    [BindNever]
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
