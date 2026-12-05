@@ -1,21 +1,48 @@
 ﻿@{
-    ViewData["Title"] = "Welcome";
+    ViewData["Title"] = "Welcome to Code Quest";
+    Layout = null;
 }
 
-<div class="text-center py-5">
-    <h1 class="display-4">Welcome to Code123</h1>
-    <p class="lead">Learn, build, and manage, all in one place.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/codequest-splash.css" />
+</head>
+<body class="splash-body">
 
-    @if (User.Identity?.IsAuthenticated != true)
-    {
-        <div class="mt-4">
-            <a asp-controller="Auth" asp-action="Login" class="btn btn-primary btn-lg me-2">Log In</a>
-            <a asp-controller="Auth" asp-action="Signup" class="btn btn-outline-primary btn-lg">Sign Up</a>
+    <div class="splash-container">
+        <!-- Hardcoded Top Text + Image Main Title -->
+        <div class="logo-wrapper">
+            <span class="welcome-text">Welcome to</span>
+            <img src="~/images/codequest-title.png" alt="CODE QUEST" class="logo-main" />
         </div>
-    }
-    else
-    {
-        <p class="mt-4">You are signed in as <strong>@User.Identity.Name</strong>.</p>
-    }
-</div>
 
+        <!-- Subtitle -->
+        <div class="splash-tagline">
+            <span>Your next lesson is one quest away!</span>
+        </div>
+
+        <!-- Action Cards Container -->
+        <div class="splash-cards-wrapper">
+            
+            <!-- Login Card -->
+            <div class="splash-card splash-card-login">
+                <p>Ready to continue your quest?</p>
+                <a asp-controller="Auth" asp-action="Login" class="btn btn-custom-login">Log In</a>
+            </div>
+
+            <!-- Sign Up Card -->
+            <div class="splash-card splash-card-signup">
+                <p>Want to start your coding adventure?</p>
+                <a asp-controller="Auth" asp-action="Signup" class="btn btn-custom-signup">Sign Up</a>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

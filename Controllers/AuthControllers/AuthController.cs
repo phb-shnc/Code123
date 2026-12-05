@@ -174,6 +174,7 @@ namespace Code123.Controllers
             // Admin takes priority when an account has both roles.
             if (isAdmin)
             {
+                // Redirect admins to their dashboard (adjust route as needed)
                 return Redirect("/Admin/Dashboard");
             }
 
@@ -182,8 +183,8 @@ namespace Code123.Controllers
                 return Redirect("/Student/Dashboard");
             }
 
-            return RedirectToAction("Index", "Home");
+            // Fallback for authenticated users without a specific role
+            return Redirect("/Student/Dashboard");
         }
     }
-
 }
