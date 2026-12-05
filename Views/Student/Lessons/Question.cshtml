@@ -1,310 +1,789 @@
-﻿@model Code123.Models.StudentQuizPageViewModel
+﻿
+@model Code123.Models.StudentQuizPageViewModel
+
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+      rel="stylesheet" />
 
 @{
     ViewData["Title"] = $"Question {Model.QuestionIndex}";
     ViewData["Active"] = "learning";
     Layout = "~/Views/Student/Shared/_StudentLayout.cshtml";
 
-    var progressPercentage = (int)Math.Round(
-        Model.QuestionIndex * 100.0 / Model.TotalQuestions);
+    var progressPercentage = Model.TotalQuestions > 0
+        ? (int)Math.Round(Model.QuestionIndex * 100.0 / Model.TotalQuestions)
+        : 0;
+
+    var codeParts = Model.QuestionType == "FillInTheBlanks"
+        ? (Model.CodeSnippet ?? string.Empty).Split(
+            "{{blank}}",
+            StringSplitOptions.None)
+        : Array.Empty<string>();
+
+    var codeExerciseHtml = new System.Text.StringBuilder();
+    var htmlEncoder = System.Text.Encodings.Web.HtmlEncoder.Default;
+
+    for (int i = 0; i < codeParts.Length; i++)
+    {
+        string codePart = codeParts[i];
+
+        if (i < codeParts.Length - 1)
+        {
+            codePart = System.Text.RegularExpressions.Regex.Replace(
+                codePart,
+                @"(?<=\S)[ \t]+$",
+                " ");
+        }
+
+        if (i > 0)
+        {
+            codePart = System.Text.RegularExpressions.Regex.Replace(
+                codePart,
+                @"^[ \t]+(?=\S)",
+                " ");
+        }
+
+        codeExerciseHtml.Append(htmlEncoder.Encode(codePart));
+
+        if (i < codeParts.Length - 1)
+        {
+            string submittedAnswer =
+                Model.SelectedBlankAnswers.ElementAtOrDefault(i) ?? "";
+
+            string correctAnswer =
+                Model.CorrectBlankAnswers.ElementAtOrDefault(i) ?? "";
+
+            bool isBlankCorrect =
+                Model.IsAnswerChecked &&
+                submittedAnswer.Trim() == correctAnswer.Trim();
+
+            string blankStyle = Model.IsAnswerChecked
+                ? isBlankCorrect
+                    ? "border-emerald-400 bg-emerald-900/50 text-emerald-100"
+                    : "border-red-400 bg-red-900/50 text-red-100"
+                : "border-sky-400/50 bg-slate-800 text-white focus:border-sky-300 focus:ring-2 focus:ring-sky-400/20";
+
+            codeExerciseHtml.Append(
+                "<input type=\"text\" name=\"blankAnswers\" value=\"");
+
+            codeExerciseHtml.Append(htmlEncoder.Encode(submittedAnswer));
+
+            codeExerciseHtml.Append("\" ");
+
+            if (Model.IsAnswerChecked)
+            {
+                codeExerciseHtml.Append("disabled ");
+            }
+
+            codeExerciseHtml.Append(
+                "required autocomplete=\"off\" spellcheck=\"false\" aria-label=\"Answer for blank ");
+
+            codeExerciseHtml.Append(
+                (i + 1).ToString(
+                    System.Globalization.CultureInfo.InvariantCulture));
+
+            codeExerciseHtml.Append("\" class=\"code-blank ");
+            codeExerciseHtml.Append(blankStyle);
+            codeExerciseHtml.Append("\" />");
+
+            if (Model.IsAnswerChecked && !isBlankCorrect)
+            {
+                codeExerciseHtml.Append(
+                    "<span class=\"code-answer-feedback\">[Correct: ");
+
+                codeExerciseHtml.Append(htmlEncoder.Encode(correctAnswer));
+                codeExerciseHtml.Append("]</span>");
+            }
+        }
+    }
 }
 
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
-      rel="stylesheet" />
+<div class="mx-auto flex min-h-[calc(100vh-11rem)] w-full max-w-4xl flex-col">
 
-<a asp-area="Student"
-   asp-controller="LearningPath"
-   asp-action="Study"
-   asp-route-id="@Model.LessonId"
-   class="text-sm font-medium text-brand-700 hover:text-brand-800">
-    &larr; Back to Lesson
-</a>
+    <!-- Top Navigation -->
+    <div class="flex shrink-0 items-center justify-between gap-3">
 
-<section class="mt-6">
-    <p class="text-sm font-medium text-brand-700">
-        @Model.LearningPathTitle
-    </p>
+        <a asp-area="Student"
+           asp-controller="LearningPath"
+           asp-action="Study"
+           asp-route-id="@Model.LessonId"
+           class="inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition-colors hover:text-sky-400">
 
-    <p class="mt-2 text-sm text-stone-500">
-        @Model.UnitTitle
-    </p>
+            <svg class="h-5 w-5"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
 
-    <h1 class="mt-2 text-2xl font-bold sm:text-3xl">
-        @Model.LessonTitle
-    </h1>
+            Exit Challenge
+        </a>
 
-    <p class="mt-2 text-sm text-stone-500">
-        Lesson Quiz
-    </p>
-</section>
-
-@if (TempData["QuizMessage"] is string quizMessage)
-{
-    <div class="mt-6 rounded-lg border border-stone-200 bg-stone-50 p-4"
-         role="alert">
-        <p class="text-sm text-stone-700">
-            @quizMessage
-        </p>
-    </div>
-}
-
-<section class="mt-8 rounded-xl border border-stone-200 bg-white p-6 sm:p-8">
-
-    <div class="flex items-center justify-between gap-3">
-        <p class="text-sm font-semibold text-brand-700">
-            Question @Model.QuestionIndex of @Model.TotalQuestions
-        </p>
-
-        <p class="text-xs text-stone-500">
-            @progressPercentage% progress
-        </p>
+        <span class="truncate rounded-full border border-sky-400/20 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300">
+            @Model.LessonTitle
+        </span>
     </div>
 
-    <div class="mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
-        <div class="h-full rounded-full bg-brand-700"
-             style="width: @progressPercentage%">
-        </div>
-    </div>
+    <!-- Quiz Header -->
+    <section class="mt-6 shrink-0">
 
-    <div class="mt-8">
-        <div class="ql-snow">
-            <div class="ql-editor quiz-question-content text-sm leading-7 text-stone-800">
-                @Html.Raw(Model.QuestionText)
+        <div class="flex items-center justify-between gap-3">
+
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                    Coding Challenge
+                </p>
+
+                <h1 class="mt-1 text-xl font-bold text-white">
+                    Test Your Knowledge
+                </h1>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2">
+                <svg class="h-4 w-4 text-amber-400"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 3v2.25m6.364.636l-1.59 1.59M21 12h-2.25m-.636 6.364l-1.59-1.59M12 21v-2.25m-6.364-.636l1.59-1.59M3 12h2.25m.636-6.364l1.59 1.59M12 8.25a3.75 3.75 0 100 7.5 3.75 3.75 0 000-7.5z" />
+                </svg>
+
+                <span class="text-xs font-semibold text-slate-300">
+                    Stay focused
+                </span>
             </div>
         </div>
 
-        @if (Model.QuestionType == "MultipleChoice")
-        {
-            <p class="mt-4 text-sm text-stone-500">
-                Select one answer.
-            </p>
-        }
-        else if (Model.QuestionType == "FillInTheBlanks")
-        {
-            <p class="mt-4 text-sm text-stone-500">
-                Complete the missing parts of the code.
-            </p>
-        }
-    </div>
+        <!-- Question Progress -->
+        <div class="mt-5">
 
-    <style>
-        .quiz-question-content.ql-editor {
-            height: auto;
-            min-height: 0;
-            overflow: visible;
-            padding: 0;
-            white-space: normal;
-        }
+            <div class="flex items-center justify-between gap-3">
 
-        .quiz-question-content.ql-editor p {
-            margin-bottom: 0.75rem;
-        }
-    </style>
-
-    <form asp-area="Student"
-          asp-controller="LearningPath"
-          asp-action="AnswerQuestion"
-          method="post"
-          class="mt-6">
-
-        <input type="hidden"
-               name="lessonId"
-               value="@Model.LessonId" />
-
-        <input type="hidden"
-               name="questionIndex"
-               value="@(Model.QuestionIndex - 1)" />
-
-        @if (Model.QuestionType == "MultipleChoice")
-{
-        <div class="space-y-3">
-            @for (int i = 0; i < Model.Options.Count; i++)
-            {
-                var option = Model.Options[i];
-                var inputId = $"option-{i}";
-                var isCorrectOption = Model.IsAnswerChecked &&
-                    option == Model.CorrectAnswer;
-                var isWrongSelection = Model.IsAnswerChecked &&
-                    option == Model.SelectedAnswer &&
-                    !Model.IsCorrect;
-
-                var optionStyle = Model.IsAnswerChecked
-                    ? isCorrectOption
-                        ? "border-green-500 bg-green-50"
-                        : isWrongSelection
-                            ? "border-red-500 bg-red-50"
-                            : "border-stone-200"
-                    : "border-stone-200 hover:bg-stone-50";
-
-                <label for="@inputId"
-                       class="flex cursor-pointer items-center gap-3 rounded-lg border p-4 @optionStyle">
-                    <input id="@inputId"
-                           type="radio"
-                           name="answer"
-                           value="@option"
-                           checked="@(Model.SelectedAnswer == option)"
-                           disabled="@Model.IsAnswerChecked"
-                           required
-                           class="h-4 w-4 accent-blue-700" />
-
-                    <span class="flex-1 text-sm text-stone-700">
-                        @option
+                <p class="text-sm font-semibold text-slate-300">
+                    Question @Model.QuestionIndex
+                    <span class="font-normal text-slate-500">
+                        of @Model.TotalQuestions
                     </span>
+                </p>
 
-                    @if (isCorrectOption)
-                    {
-                        <span class="text-xs font-semibold text-green-700">
-                            Correct Answer
-                        </span>
-                    }
-                    else if (isWrongSelection)
-                    {
-                        <span class="text-xs font-semibold text-red-700">
-                            Your Answer
-                        </span>
-                    }
-                </label>
-            }
-        </div>
-        }
-        else if (Model.QuestionType == "FillInTheBlanks")
-        {
-            var codeParts = Model.CodeSnippet.Split(
-                "{{blank}}",
-                StringSplitOptions.None);
-
-            <div class="mt-6 overflow-x-auto rounded-lg bg-stone-900 p-4">
-                <pre class="whitespace-pre-wrap break-words font-mono text-sm leading-7 text-stone-100"><code>@for (int i = 0; i < codeParts.Length; i++)
-                {
-                    @codeParts[i]
-
-                    if (i < codeParts.Length - 1)
-                    {
-                        var submittedAnswer =
-                            Model.SelectedBlankAnswers.ElementAtOrDefault(i) ?? "";
-
-                        var correctAnswer =
-                            Model.CorrectBlankAnswers.ElementAtOrDefault(i) ?? "";
-
-                        var isBlankCorrect =
-                            Model.IsAnswerChecked &&
-                            submittedAnswer.Trim() == correctAnswer.Trim();
-
-                        var blankStyle = Model.IsAnswerChecked
-                            ? isBlankCorrect
-                                ? "border-green-400 bg-green-900 text-green-100"
-                                : "border-red-400 bg-red-900 text-red-100"
-                            : "border-stone-400 bg-stone-800 text-white";
-
-                        <input type="text"
-                               name="blankAnswers"
-                               value="@submittedAnswer"
-                               disabled="@Model.IsAnswerChecked"
-                               required
-                               autocomplete="off"
-                               spellcheck="false"
-                               aria-label="Answer for blank @(i + 1)"
-                               class="inline-block w-40 rounded border px-2 py-1 font-mono text-sm @blankStyle" />
-
-                        @if (Model.IsAnswerChecked && !isBlankCorrect)
-                        {
-                            <span class="text-green-300">
-                                [Correct: @correctAnswer]
-                            </span>
-                        }
-                    }
-                }</code></pre>
+                <p class="text-xs font-semibold text-sky-300">
+                    @progressPercentage%
+                </p>
             </div>
-        }
 
-        @if (Model.IsAnswerChecked)
-        {
-            @if (Model.IsCorrect)
-            {
-                <div class="mt-6 rounded-lg border border-green-200 bg-green-50 p-4"
-                     role="status">
-                    <p class="font-semibold text-green-800">Correct!</p>
-                    <p class="mt-1 text-sm text-green-700">
-                        Excellent work! You answered correctly.
-                    </p>
+            <div class="mt-3 h-2.5 overflow-hidden rounded-full border border-slate-700/50 bg-slate-800"
+                 role="progressbar"
+                 aria-label="Quiz progress"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="@progressPercentage">
+
+                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-500"
+                     style="width: @progressPercentage%">
                 </div>
-            }
-            else
-            {
-                <div class="mt-6 rounded-lg border border-red-200 bg-red-50 p-4"
-                     role="status">
-                    <p class="font-semibold text-red-800">Incorrect!</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quiz Message -->
+    @if (TempData["QuizMessage"] is string quizMessage)
+    {
+        <div class="mt-4 shrink-0 rounded-xl border border-sky-400/20 bg-sky-500/10 p-3"
+             role="alert">
+
+            <p class="text-sm text-sky-200">
+                @quizMessage
+            </p>
+        </div>
+    }
+
+    <!-- Question Card -->
+    <section class="mt-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-sky-500/20 bg-slate-900/80 shadow-xl shadow-black/20 backdrop-blur-md">
+
+        <form asp-area="Student"
+              asp-controller="LearningPath"
+              asp-action="AnswerQuestion"
+              method="post"
+              class="flex min-h-0 flex-1 flex-col">
+
+            <input type="hidden"
+                   name="lessonId"
+                   value="@Model.LessonId" />
+
+            <input type="hidden"
+                   name="questionIndex"
+                   value="@(Model.QuestionIndex - 1)" />
+
+            <!-- Scrollable Question Content -->
+            <div class="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
+
+                <!-- Question Type -->
+                <div class="flex flex-wrap items-center gap-2">
 
                     @if (Model.QuestionType == "MultipleChoice")
                     {
-                        <p class="mt-1 text-sm text-red-700">
-                            The correct answer is:
-                            <strong>@Model.CorrectAnswer</strong>
+                        <span class="inline-flex items-center gap-2 rounded-full border border-sky-400/20 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300">
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="1.7">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M9 12.75l2.25 2.25L15 11.25m6-1.5v5.25A2.25 2.25 0 0118.75 18H5.25A2.25 2.25 0 013 15.75V8.25A2.25 2.25 0 015.25 6h13.5A2.25 2.25 0 0121 8.25v1.5z" />
+                            </svg>
+
+                            Multiple Choice
+                        </span>
+                    }
+                    else if (Model.QuestionType == "FillInTheBlanks")
+                    {
+                        <span class="inline-flex items-center gap-2 rounded-full border border-purple-400/20 bg-purple-500/10 px-3 py-1.5 text-xs font-semibold text-purple-300">
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="1.7">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M8.25 6.75L3.75 12l4.5 5.25m7.5-10.5L20.25 12l-4.5 5.25M13.5 5.25l-3 13.5" />
+                            </svg>
+
+                            Fill in the Blanks
+                        </span>
+                    }
+
+                    @if (!Model.IsAnswerChecked)
+                    {
+                        <span class="text-xs text-slate-500">
+                            Your turn to answer!
+                        </span>
+                    }
+                </div>
+
+                <!-- Question Instructions -->
+                <div class="mt-6">
+
+                    <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        Your Challenge
+                    </h2>
+
+                    <div class="ql-snow">
+                        <div class="ql-editor quiz-question-content break-words @(Model.QuestionType == "FillInTheBlanks" ? "quiz-question-fill-blanks" : "quiz-question-multiple-choice")">
+                            @Html.Raw(Model.QuestionText)
+                        </div>
+                    </div>
+
+                    @if (Model.QuestionType == "MultipleChoice")
+                    {
+                        <p class="mt-4 text-sm text-slate-400">
+                            Choose the correct answer from the options below.
                         </p>
                     }
                     else if (Model.QuestionType == "FillInTheBlanks")
                     {
-                        <p class="mt-1 text-sm text-red-700">
-                            Check the correct answers shown beside the blanks.
+                        <p class="mt-4 text-sm text-slate-400">
+                            Complete the missing parts of the code.
                         </p>
                     }
                 </div>
-            }
+
+                
+                <!-- Question Answer Type -->
+                @if (Model.QuestionType == "MultipleChoice")
+                {
+                    <div class="mt-6 space-y-3">
+
+                        @for (int i = 0; i < Model.Options.Count; i++)
+                        {
+                            var option = Model.Options[i];
+                            var inputId = $"option-{i}";
+
+                            var isCorrectOption = Model.IsAnswerChecked &&
+                                option == Model.CorrectAnswer;
+
+                            var isWrongSelection = Model.IsAnswerChecked &&
+                                option == Model.SelectedAnswer &&
+                                !Model.IsCorrect;
+
+                            var optionStyle = Model.IsAnswerChecked
+                                ? isCorrectOption
+                                    ? "border-emerald-400/50 bg-emerald-500/10"
+                                    : isWrongSelection
+                                        ? "border-red-400/50 bg-red-500/10"
+                                        : "border-slate-700 bg-slate-800/40 opacity-60"
+                                : Model.SelectedAnswer == option
+                                    ? "border-sky-400/60 bg-sky-500/10"
+                                    : "border-slate-700 bg-slate-800/50 hover:border-sky-400/40 hover:bg-slate-800";
+
+                            <label for="@inputId"
+                                   class="group flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-all @optionStyle">
+
+                                <input id="@inputId"
+                                       type="radio"
+                                       name="answer"
+                                       value="@option"
+                                       checked="@(Model.SelectedAnswer == option)"
+                                       disabled="@Model.IsAnswerChecked"
+                                       required
+                                       class="h-5 w-5 shrink-0 accent-sky-500" />
+
+                                <span class="min-w-0 flex-1 break-words text-sm font-medium text-slate-200">
+                                    @option
+                                </span>
+
+                                @if (isCorrectOption)
+                                {
+                                    <span class="shrink-0 text-xs font-bold text-emerald-300">
+                                        Correct
+                                    </span>
+                                }
+                                else if (isWrongSelection)
+                                {
+                                    <span class="shrink-0 text-xs font-bold text-red-300">
+                                        Your Answer
+                                    </span>
+                                }
+                            </label>
+                        }
+                    </div>
+                }
+                else if (Model.QuestionType == "FillInTheBlanks")
+                {
+                    <div class="mt-6">
+
+                        <div class="mb-3 flex items-center gap-2">
+                            <svg class="h-4 w-4 text-purple-400"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="1.7">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M8.25 6.75L3.75 12l4.5 5.25m7.5-10.5L20.25 12l-4.5 5.25M13.5 5.25l-3 13.5" />
+                            </svg>
+
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                Complete the Code
+                            </p>
+                        </div>
+
+                        <div class="overflow-hidden rounded-xl border border-sky-500/20 bg-slate-950">
+
+                            <div class="flex items-center justify-between border-b border-slate-700/70 bg-slate-900 px-4 py-3">
+
+                                <div class="flex items-center gap-1.5">
+                                    <span class="h-2.5 w-2.5 rounded-full bg-red-400/80"></span>
+                                    <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
+                                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80"></span>
+                                </div>
+
+                                <span class="text-xs font-medium text-slate-500">
+                                    Code Exercise
+                                </span>
+                            </div>
+
+                            <div class="max-h-[40vh] overflow-auto p-4 sm:p-6">
+
+    <pre class="code-exercise"><code>@Html.Raw(codeExerciseHtml.ToString())</code></pre>
+
+</div>
+                        </div>
+
+                        <p class="mt-3 text-xs text-slate-500">
+                            Enter your answers in the highlighted spaces.
+                        </p>
+                    </div>
+                }
+
+                <!-- Answer Feedback -->
+                @if (Model.IsAnswerChecked)
+                {
+                    @if (Model.IsCorrect)
+                    {
+                        <div class="mt-6 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"
+                             role="status">
+
+                            <div class="flex items-start gap-3">
+
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-500/10">
+                                    <svg class="h-6 w-6 text-emerald-400"
+                                         fill="none"
+                                         viewBox="0 0 24 24"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+                                        <path stroke-linecap="round"
+                                              stroke-linejoin="round"
+                                              d="M5 12.5l4.5 4.5L19 7" />
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <p class="font-bold text-emerald-300">
+                                        Excellent! Correct Answer!
+                                    </p>
+
+                                    <p class="mt-1 text-sm leading-6 text-emerald-100/80">
+                                        Great work! You got this question right. Keep your momentum going!
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mt-6 rounded-xl border border-red-400/30 bg-red-500/10 p-4"
+                             role="status">
+
+                            <div class="flex items-start gap-3">
+
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10">
+                                    <svg class="h-6 w-6 text-red-400"
+                                         fill="none"
+                                         viewBox="0 0 24 24"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+                                        <path stroke-linecap="round"
+                                              stroke-linejoin="round"
+                                              d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </div>
+
+                                <div class="min-w-0">
+                                    <p class="font-bold text-red-300">
+                                        Not quite! Keep learning.
+                                    </p>
+
+                                    @if (Model.QuestionType == "MultipleChoice")
+                                    {
+                                        <p class="mt-1 text-sm leading-6 text-red-100/80">
+                                            The correct answer is:
+
+                                            <strong class="text-white">
+                                                @Model.CorrectAnswer
+                                            </strong>
+                                        </p>
+                                    }
+                                    else if (Model.QuestionType == "FillInTheBlanks")
+                                    {
+                                        <p class="mt-1 text-sm leading-6 text-red-100/80">
+                                            Check the correct answers displayed beside the blanks.
+                                        </p>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-700/70 bg-transparent p-5 sm:px-7">
+
+                <!-- Previous / Back -->
+                <div>
+                    @if (Model.IsAnswerChecked && Model.QuestionIndex > 1)
+                    {
+                        <button type="submit"
+                                name="navigation"
+                                value="previous"
+                                formnovalidate
+                                class="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800/70 px-4 py-3 text-sm font-semibold text-slate-300 transition-colors hover:border-sky-400/40 hover:bg-slate-800 hover:text-white">
+
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                            </svg>
+
+                            Previous
+                        </button>
+                    }
+                    else
+                    {
+                        <a asp-area="Student"
+                           asp-controller="LearningPath"
+                           asp-action="Study"
+                           asp-route-id="@Model.LessonId"
+                           class="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800/70 px-4 py-3 text-sm font-semibold text-slate-300 transition-colors hover:border-sky-400/40 hover:bg-slate-800 hover:text-white">
+
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                            </svg>
+
+                            Back
+                        </a>
+                    }
+                </div>
+
+                <!-- Submit / Next / Finish -->
+                <div>
+
+                    @if (!Model.IsAnswerChecked)
+                    {
+                        <button type="submit"
+                                name="navigation"
+                                value="check"
+                                class="inline-flex items-center gap-2 rounded-xl border border-sky-300/40 bg-sky-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400">
+
+                            Check Answer
+
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M5 12.5l4.5 4.5L19 7" />
+                            </svg>
+                        </button>
+                    }
+                    else if (Model.QuestionIndex < Model.TotalQuestions)
+                    {
+                        <button type="submit"
+                                name="navigation"
+                                value="next"
+                                formnovalidate
+                                class="inline-flex items-center gap-2 rounded-xl border border-sky-300/40 bg-sky-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400">
+
+                            Next Question
+
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                            </svg>
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="submit"
+                                name="navigation"
+                                value="submit"
+                                formnovalidate
+                                class="inline-flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-500">
+
+                            Finish Quiz
+
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M5 12.5l4.5 4.5L19 7" />
+                            </svg>
+                        </button>
+                    }
+
+                </div>
+            </div>
+
+        </form>
+    </section>
+
+</div>
+
+<!-- Question Content Styling -->
+<style>
+        .quiz-question-content.ql-editor {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+        color: #e2e8f0;
+        font-family: "Hanken Grotesk", system-ui, sans-serif;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    /* Multiple Choice question spacing */
+    .quiz-question-multiple-choice.ql-editor p {
+        margin-top: 0.25rem;
+        margin-bottom: 0.4rem;
+        line-height: 1.5;
+    }
+
+    /* Fill in the Blanks question spacing */
+    .quiz-question-fill-blanks.ql-editor p {
+        margin-top: 0;
+        margin-bottom: 0.3rem;
+        line-height: 1.35;
+    }
+
+    .quiz-question-fill-blanks.ql-editor p:empty {
+        display: none;
+    }
+
+    .quiz-question-content.ql-editor h1,
+    .quiz-question-content.ql-editor h2,
+    .quiz-question-content.ql-editor h3 {
+        margin-top: 1rem;
+        margin-bottom: 0.6rem;
+        color: #ffffff;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .quiz-question-content.ql-editor h1 {
+        font-size: 1.5rem;
+    }
+
+    .quiz-question-content.ql-editor h2 {
+        font-size: 1.3rem;
+    }
+
+    .quiz-question-content.ql-editor h3 {
+        font-size: 1.1rem;
+    }
+
+    .quiz-question-content.ql-editor p {
+        margin-bottom: 0.65rem;
+        color: #cbd5e1;
+    }
+
+    .quiz-question-content.ql-editor strong {
+        color: #ffffff;
+        font-weight: 700;
+    }
+
+    .quiz-question-content.ql-editor ul,
+    .quiz-question-content.ql-editor ol {
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
+        padding-left: 1.75rem;
+    }
+
+    .quiz-question-content.ql-editor li {
+        margin-bottom: 0.4rem;
+        color: #cbd5e1;
+    }
+
+    .quiz-question-content.ql-editor li::marker {
+        color: #38bdf8;
+    }
+
+    .quiz-question-content.ql-editor code {
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 0.35rem;
+        background: rgba(14, 165, 233, 0.12);
+        padding: 0.15rem 0.4rem;
+        color: #7dd3fc;
+        font-family: Consolas, "Courier New", monospace;
+    }
+
+    .quiz-question-content.ql-editor pre,
+    .quiz-question-content.ql-editor .ql-syntax {
+        max-width: 100%;
+        overflow-x: auto;
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 0.75rem;
+        background: #0b1220;
+        padding: 1rem;
+        color: #e2e8f0;
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.85rem;
+        line-height: 1.7;
+        white-space: pre;
+    }
+
+    .quiz-question-content.ql-editor blockquote {
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
+        border-left: 4px solid #38bdf8;
+        border-radius: 0 0.5rem 0.5rem 0;
+        background: rgba(14, 165, 233, 0.08);
+        padding: 0.75rem 1rem;
+        color: #cbd5e1;
+    }
+
+    .quiz-question-content.ql-editor img {
+        max-width: 100%;
+        max-height: 180px;
+        height: auto;
+        margin: 0.75rem auto;
+        border-radius: 0.75rem;
+        object-fit: contain;
+    }
+
+    @@media (max-width: 640px) {
+        .quiz-question-content.ql-editor {
+            max-height: 18vh;
+            font-size: 0.9rem;
         }
+    }
 
-        <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+    .code-exercise input {
+        vertical-align: baseline;
+        line-height: 1.4;
+        margin: 0 2px;
+    }
 
-            @if (Model.IsAnswerChecked && Model.QuestionIndex > 1)
-            {
-                <button type="submit"
-                        name="navigation"
-                        value="previous"
-                        formnovalidate
-                        class="rounded-md border border-stone-300 px-5 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50">
-                    Previous
-                </button>
-            }
-            else
-            {
-                <a asp-area="Student"
-                   asp-controller="LearningPath"
-                   asp-action="Study"
-                   asp-route-id="@Model.LessonId"
-                   class="rounded-md border border-stone-300 px-5 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50">
-                    Back to Lesson
-                </a>
-            }
+    .code-exercise {
+        margin: 0;
+        padding: 0;
+        color: #e2e8f0;
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: normal;
+        tab-size: 4;
+    }
 
-            @if (!Model.IsAnswerChecked)
-            {
-                <button type="submit"
-                        name="navigation"
-                        value="check"
-                        class="rounded-md bg-brand-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800">
-                    Submit Answer
-                </button>
-            }
-            else if (Model.QuestionIndex < Model.TotalQuestions)
-            {
-                <button type="submit"
-                        name="navigation"
-                        value="next"
-                        formnovalidate
-                        class="rounded-md bg-brand-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800">
-                    Next Question
-                </button>
-            }
-            else
-            {
-                <button type="submit"
-                        name="navigation"
-                        value="submit"
-                        formnovalidate
-                        class="rounded-md bg-green-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-800">
-                    Submit Quiz
-                </button>
-            }
+    .code-exercise code {
+        font: inherit;
+        line-height: inherit;
+        white-space: inherit;
+    }
 
-        </div>
-    </form>
-</section>
+    .code-exercise .code-blank {
+        display: inline-block;
+        width: 9ch;
+        min-width: 5ch;
+        max-width: 14ch;
+        height: 1.7em;
+        margin: 0 0.12em;
+        padding: 0 0.3em;
+        border-radius: 0.35rem;
+        vertical-align: baseline;
+        box-sizing: border-box;
+        line-height: 1.2;
+    }
+
+    /* Correct-answer text. */
+    .code-answer-feedback {
+        display: inline;
+        margin-left: 0.25rem;
+        color: #6ee7b7;
+        font-family: "Hanken Grotesk", system-ui, sans-serif;
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: normal;
+    }
+</style>

@@ -6,149 +6,527 @@
     ViewData["Active"] = "learning";
     Layout = "~/Views/Student/Shared/_StudentLayout.cshtml";
 
-    var units = Model.Lessons
+    var allLessons = Model.Lessons.ToList();
+
+    var units = allLessons
         .GroupBy(lesson => new
         {
             lesson.UnitOrderIndex,
             lesson.UnitTitle
         })
         .OrderBy(group => group.Key.UnitOrderIndex);
+
+    var totalLessons = allLessons.Count();
+    var completedLessons = allLessons.Count(lesson => lesson.Status == "Completed");
+    var availableLessons = allLessons.Count(lesson => lesson.Status == "Available");
+    var lockedLessons = allLessons.Count(lesson => lesson.Status == "Locked");
+
+    var progressPercentage = totalLessons > 0
+        ? (int)Math.Round(completedLessons * 100.0 / totalLessons)
+        : 0;
 }
 
+<!-- Back Navigation -->
 <a asp-area="Student"
    asp-controller="LearningPath"
    asp-action="Index"
-   class="text-sm font-medium text-brand-700 hover:text-brand-800">
-    &larr; Back to Learning Paths
+   class="inline-flex items-center gap-2 text-sm font-medium text-sky-400 transition-colors hover:text-sky-300">
+
+    <svg class="h-4 w-4"
+         fill="none"
+         viewBox="0 0 24 24"
+         stroke="currentColor"
+         stroke-width="2">
+        <path stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+    </svg>
+
+    Back to Learning Paths
 </a>
 
-<section class="mt-5">
-    <p class="text-sm font-medium text-brand-700">
-        YOUR LEARNING PATH
-    </p>
+<!-- Learning Path Overview -->
+<section class="relative mt-5 overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-blue-950/90 p-6 shadow-xl shadow-black/20 sm:p-8">
 
-    <h1 class="mt-2 text-2xl font-bold sm:text-3xl">
-        @Model.LearningPathTitle
-    </h1>
+    <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-blue-500/10 blur-3xl"></div>
 
-    <p class="mt-2 text-stone-600">
-        Complete each lesson in order to unlock the next one.
-    </p>
+    <div class="relative z-10">
+
+        <div class="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5">
+            <span class="h-2 w-2 rounded-full bg-sky-400"></span>
+
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Your Coding Adventure
+            </span>
+        </div>
+
+        <h1 class="mt-5 text-2xl font-bold text-white sm:text-4xl">
+            @Model.LearningPathTitle
+        </h1>
+
+        <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-300">
+            Complete each lesson, build your programming knowledge, and unlock the next challenge.
+        </p>
+
+        <!-- Overall Progress -->
+        <div class="mt-8 rounded-xl border border-sky-400/20 bg-slate-950/40 p-5">
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+
+                <div>
+                    <p class="text-sm font-semibold text-white">
+                        Your Learning Progress
+                    </p>
+
+                    <p class="mt-1 text-xs text-slate-400">
+                        @completedLessons of @totalLessons lessons completed
+                    </p>
+                </div>
+
+                <span class="text-2xl font-bold text-sky-300">
+                    @progressPercentage%
+                </span>
+            </div>
+
+            <div class="mt-4 h-3 overflow-hidden rounded-full border border-slate-700/50 bg-slate-800">
+                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-500"
+                     style="width: @progressPercentage%">
+                </div>
+            </div>
+
+            <!-- Progress Statistics -->
+            <div class="mt-5 grid grid-cols-3 gap-2 sm:gap-4">
+
+                <div class="rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-3 py-3">
+                    <p class="text-xl font-bold text-emerald-300">
+                        @completedLessons
+                    </p>
+
+                    <p class="mt-1 text-xs text-emerald-200/70">
+                        Completed
+                    </p>
+                </div>
+
+                <div class="rounded-lg border border-sky-400/20 bg-sky-500/10 px-3 py-3">
+                    <p class="text-xl font-bold text-sky-300">
+                        @availableLessons
+                    </p>
+
+                    <p class="mt-1 text-xs text-sky-200/70">
+                        Available
+                    </p>
+                </div>
+
+                <div class="rounded-lg border border-slate-600/40 bg-slate-800/60 px-3 py-3">
+                    <p class="text-xl font-bold text-slate-300">
+                        @lockedLessons
+                    </p>
+
+                    <p class="mt-1 text-xs text-slate-400">
+                        Locked
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
 </section>
 
-<section class="mt-8 space-y-6">
-    @if (!Model.Lessons.Any())
-    {
-        <div class="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center">
-            <h2 class="font-semibold">No lessons available</h2>
+<!-- Learning Map -->
+<section class="mt-10" aria-labelledby="learning-map-heading">
 
-            <p class="mt-2 text-sm text-stone-500">
-                Lessons for this learning path have not been added yet.
+    <div class="flex flex-wrap items-end justify-between gap-3">
+
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                Your Journey
+            </p>
+
+            <h2 id="learning-map-heading" class="mt-1 text-xl font-bold text-white">
+                Learning Map
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-400">
+                Follow the lesson path to advance through each unit.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+
+            <div class="flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+                <span class="text-slate-400">Completed</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>
+                <span class="text-slate-400">Available</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>
+                <span class="text-slate-400">Locked</span>
+            </div>
+
+        </div>
+    </div>
+
+    @if (!allLessons.Any())
+    {
+        <!-- Empty State -->
+        <div class="mt-5 rounded-2xl border border-dashed border-sky-500/30 bg-slate-900/60 p-10 text-center backdrop-blur-md">
+
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-sky-400/20 bg-sky-500/10">
+                <svg class="h-8 w-8 text-sky-400"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.5">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 6v12m6-6H6m16 0a10 10 0 11-20 0 10 10 0 0120 0z" />
+                </svg>
+            </div>
+
+            <h3 class="mt-5 font-semibold text-white">
+                No lessons available yet
+            </h3>
+
+            <p class="mt-2 text-sm leading-6 text-slate-400">
+                Lessons for this learning path have not been added yet. Check back later for new content.
             </p>
         </div>
     }
     else
     {
-        @foreach (var unit in units)
-        {
-            <div class="overflow-hidden rounded-xl border border-stone-200 bg-white">
+        <!-- Units -->
+        <div class="mt-6 space-y-6">
 
-                <div class="border-b border-stone-200 bg-stone-50 px-5 py-4">
-                    <p class="text-xs font-medium text-stone-500">
-                        UNIT @unit.Key.UnitOrderIndex
-                    </p>
+            @foreach (var unit in units)
+            {
+                var unitLessons = unit
+                    .OrderBy(lesson => lesson.LessonId)
+                    .ToList();
 
-                    <h2 class="mt-1 font-bold">
-                        @unit.Key.UnitTitle
-                    </h2>
-                </div>
+                var unitCompleted = unitLessons.Count(lesson => lesson.Status == "Completed");
 
-                <div class="divide-y divide-stone-100">
-                    @foreach (var lesson in unit.OrderBy(l => l.LessonId))
-                    {
-                        <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                var unitTotal = unitLessons.Count();
+
+                var unitProgress = unitTotal > 0
+                    ? (int)Math.Round(unitCompleted * 100.0 / unitTotal)
+                    : 0;
+
+                <section class="overflow-hidden rounded-2xl border border-sky-500/20 bg-slate-900/70 shadow-lg shadow-black/10 backdrop-blur-md">
+
+                    <!-- Unit Header -->
+                    <div class="border-b border-slate-700/70 bg-slate-800/40 px-5 py-5 sm:px-6">
+
+                        <div class="flex flex-wrap items-center justify-between gap-4">
 
                             <div class="flex items-center gap-3">
-                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full
-                                    @(lesson.Status == "Completed"
-                                        ? "bg-green-100 text-green-700"
-                                        : lesson.Status == "Available"
-                                            ? "bg-brand-50 text-brand-700"
-                                            : "bg-stone-100 text-stone-400")">
 
-                                    @if (lesson.Status == "Completed")
-                                    {
-                                        <span>&#10003;</span>
-                                    }
-                                    else if (lesson.Status == "Available")
-                                    {
-                                        <span>@lesson.UnitOrderIndex</span>
-                                    }
-                                    else
-                                    {
-                                        <span>&#128274;</span>
-                                    }
+                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-sky-400/20 bg-sky-500/10">
+
+                                    <svg class="h-6 w-6 text-sky-400"
+                                         fill="none"
+                                         viewBox="0 0 24 24"
+                                         stroke="currentColor"
+                                         stroke-width="1.5">
+                                        <path stroke-linecap="round"
+                                              stroke-linejoin="round"
+                                              d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zm0 9.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zm0 9.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                                    </svg>
                                 </div>
 
                                 <div>
-                                    <h3 class="font-semibold">
-                                        @lesson.LessonTitle
-                                    </h3>
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                                        Unit @unit.Key.UnitOrderIndex
+                                    </p>
 
-                                    @if (lesson.Status == "Completed")
-                                    {
-                                        <p class="mt-1 text-xs text-stone-500">
-                                            Highest score: @lesson.HighestScore%
-                                        </p>
-                                    }
-                                    else if (lesson.Status == "Available")
-                                    {
-                                        <p class="mt-1 text-xs text-brand-700">
-                                            Ready to start
-                                        </p>
-                                    }
-                                    else
-                                    {
-                                        <p class="mt-1 text-xs text-stone-500">
-                                            Complete the previous lesson to unlock this.
-                                        </p>
-                                    }
+                                    <h3 class="mt-1 text-lg font-bold text-white">
+                                        @unit.Key.UnitTitle
+                                    </h3>
                                 </div>
                             </div>
 
-                            <div>
-                                @if (lesson.Status == "Completed")
-                                {
-                                    <a asp-area="Student"
-                                       asp-controller="LearningPath"
-                                       asp-action="Study"
-                                       asp-route-id="@lesson.LessonId"
-                                       class="rounded-md bg-green-100 px-4 py-2 text-xs font-medium text-green-700 hover:bg-green-200">
-                                        Review Lesson
-                                    </a>
-                                }
-                                else if (lesson.Status == "Available")
-                                {
-                                    <a asp-area="Student"
-                                       asp-controller="LearningPath"
-                                       asp-action="Study"
-                                       asp-route-id="@lesson.LessonId"
-                                       class="rounded-md bg-brand-700 px-4 py-2 text-xs font-medium text-white hover:bg-brand-800">
-                                        Start Lesson
-                                    </a>
-                                }
-                                else
-                                {
-                                    <span class="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-500">
-                                        Locked
-                                    </span>
-                                }
+                            <div class="text-right">
+                                <p class="text-sm font-bold text-white">
+                                    @unitCompleted / @unitTotal
+                                </p>
+
+                                <p class="mt-1 text-xs text-slate-400">
+                                    Lessons completed
+                                </p>
                             </div>
 
                         </div>
-                    }
-                </div>
-            </div>
-        }
+
+                        <!-- Unit Progress -->
+                        <div class="mt-5">
+
+                            <div class="mb-2 flex items-center justify-between text-xs">
+                                <span class="font-medium text-slate-400">
+                                    Unit Progress
+                                </span>
+
+                                <span class="font-semibold text-sky-300">
+                                    @unitProgress%
+                                </span>
+                            </div>
+
+                            <div class="h-2 overflow-hidden rounded-full bg-slate-700">
+                                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-sky-400"
+                                     style="width: @unitProgress%">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Connected Lesson Path -->
+                    <div class="p-5 sm:p-6">
+
+                        <div class="relative space-y-4">
+
+                            <!-- Connecting Line -->
+                            <div class="pointer-events-none absolute bottom-8 left-6 top-8 w-0.5 bg-gradient-to-b from-emerald-500/60 via-sky-500/40 to-slate-700"
+                                 aria-hidden="true">
+                            </div>
+
+                            @for (var i = 0; i < unitLessons.Count; i++)
+                            {
+                                var lesson = unitLessons[i];
+
+                                bool isCompleted = lesson.Status == "Completed";
+                                bool isAvailable = lesson.Status == "Available";
+
+                                <div class="relative grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 sm:gap-4">
+
+                                    <!-- Lesson Node -->
+                                    <div class="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border-2 shadow-lg
+                                        @(isCompleted
+                                            ? "border-emerald-400/60 bg-emerald-950 text-emerald-300 shadow-emerald-500/10"
+                                            : isAvailable
+                                                ? "border-sky-300 bg-sky-500 text-white shadow-sky-500/30 ring-4 ring-sky-500/10"
+                                                : "border-slate-600 bg-slate-800 text-slate-500 shadow-black/20")">
+
+                                        @if (isCompleted)
+                                        {
+                                            <svg class="h-6 w-6"
+                                                 fill="none"
+                                                 viewBox="0 0 24 24"
+                                                 stroke="currentColor"
+                                                 stroke-width="2.5">
+                                                <path stroke-linecap="round"
+                                                      stroke-linejoin="round"
+                                                      d="M5 12.5l4.5 4.5L19 7" />
+                                            </svg>
+                                        }
+                                        else if (isAvailable)
+                                        {
+                                            <span class="text-sm font-bold">
+                                                @(i + 1)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <svg class="h-5 w-5"
+                                                 fill="none"
+                                                 viewBox="0 0 24 24"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.8">
+                                                <path stroke-linecap="round"
+                                                      stroke-linejoin="round"
+                                                      d="M16.5 10.5V7.875a4.5 4.5 0 00-9 0V10.5m-.75 0h10.5c.621 0 1.125.504 1.125 1.125v7.5c0 .621-.504 1.125-1.125 1.125H7.5a1.125 1.125 0 01-1.125-1.125v-7.5c0-.621.504-1.125 1.125-1.125z" />
+                                            </svg>
+                                        }
+                                    </div>
+
+                                    <!-- Lesson Card -->
+                                    <div class="min-w-0 rounded-xl border p-4 transition-all
+                                        @(isCompleted
+                                            ? "border-emerald-500/20 bg-emerald-500/5 hover:border-emerald-400/40"
+                                            : isAvailable
+                                                ? "border-sky-400/40 bg-sky-500/10 shadow-lg shadow-sky-950/20"
+                                                : "border-slate-700/70 bg-slate-800/40 opacity-80")">
+
+                                        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+                                            <!-- Lesson Information -->
+                                            <div class="min-w-0 flex-1">
+
+                                                <div class="flex flex-wrap items-center gap-2">
+
+                                                    <span class="text-xs font-medium uppercase tracking-wider
+                                                        @(isCompleted
+                                                            ? "text-emerald-400"
+                                                            : isAvailable
+                                                                ? "text-sky-300"
+                                                                : "text-slate-500")">
+                                                        Lesson @(i + 1)
+                                                    </span>
+
+                                                    @if (isAvailable)
+                                                    {
+                                                        <span class="rounded-full border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                                                            Next Up
+                                                        </span>
+                                                    }
+                                                </div>
+
+                                                <h4 class="mt-1.5 break-words font-semibold
+                                                    @(isCompleted || isAvailable
+                                                        ? "text-white"
+                                                        : "text-slate-300")">
+                                                    @lesson.LessonTitle
+                                                </h4>
+
+                                                @if (isCompleted)
+                                                {
+                                                    <p class="mt-2 flex items-center gap-1.5 text-xs text-emerald-300">
+
+                                                        <svg class="h-3.5 w-3.5"
+                                                             fill="none"
+                                                             viewBox="0 0 24 24"
+                                                             stroke="currentColor"
+                                                             stroke-width="2">
+                                                            <path stroke-linecap="round"
+                                                                  stroke-linejoin="round"
+                                                                  d="M9 12.75l2.25 2.25L15 11.25" />
+                                                        </svg>
+
+                                                        Completed · Highest score: @lesson.HighestScore%
+                                                    </p>
+                                                }
+                                                else if (isAvailable)
+                                                {
+                                                    <p class="mt-2 text-xs text-sky-200/80">
+                                                        Your next lesson is ready. Keep your momentum going!
+                                                    </p>
+                                                }
+                                                else
+                                                {
+                                                    <p class="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+
+                                                        <svg class="h-3.5 w-3.5"
+                                                             fill="none"
+                                                             viewBox="0 0 24 24"
+                                                             stroke="currentColor"
+                                                             stroke-width="1.7">
+                                                            <path stroke-linecap="round"
+                                                                  stroke-linejoin="round"
+                                                                  d="M12 8v4m0 4h.008M10.29 3.86L1.82 18.1A1.5 1.5 0 003.11 20.4h17.78a1.5 1.5 0 001.29-2.3L13.71 3.86a1.99 1.99 0 00-3.42 0z" />
+                                                        </svg>
+
+                                                        Complete the previous lesson to unlock this.
+                                                    </p>
+                                                }
+                                            </div>
+
+                                            <!-- Lesson Action -->
+                                            <div class="shrink-0">
+
+                                                @if (isCompleted)
+                                                {
+                                                    <a asp-area="Student"
+                                                       asp-controller="LearningPath"
+                                                       asp-action="Study"
+                                                       asp-route-id="@lesson.LessonId"
+                                                       class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 sm:w-auto">
+
+                                                        Review Lesson
+
+                                                        <svg class="h-4 w-4"
+                                                             fill="none"
+                                                             viewBox="0 0 24 24"
+                                                             stroke="currentColor"
+                                                             stroke-width="2">
+                                                            <path stroke-linecap="round"
+                                                                  stroke-linejoin="round"
+                                                                  d="M4.5 12a7.5 7.5 0 0112.8-5.3L19.5 9m0 0V4.5M19.5 9H15m4.5 3a7.5 7.5 0 01-12.8 5.3L4.5 15m0 0v4.5M4.5 15H9" />
+                                                        </svg>
+                                                    </a>
+                                                }
+                                                else if (isAvailable)
+                                                {
+                                                    <a asp-area="Student"
+                                                       asp-controller="LearningPath"
+                                                       asp-action="Study"
+                                                       asp-route-id="@lesson.LessonId"
+                                                       class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-sky-300/40 bg-sky-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400 hover:shadow-sky-400/20 sm:w-auto">
+
+                                                        Start Lesson
+
+                                                        <svg class="h-4 w-4"
+                                                             fill="none"
+                                                             viewBox="0 0 24 24"
+                                                             stroke="currentColor"
+                                                             stroke-width="2">
+                                                            <path stroke-linecap="round"
+                                                                  stroke-linejoin="round"
+                                                                  d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                                        </svg>
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-600/50 bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-500 sm:w-auto">
+                                                        <svg class="h-4 w-4"
+                                                             fill="none"
+                                                             viewBox="0 0 24 24"
+                                                             stroke="currentColor"
+                                                             stroke-width="1.8">
+                                                            <path stroke-linecap="round"
+                                                                  stroke-linejoin="round"
+                                                                  d="M16.5 10.5V7.875a4.5 4.5 0 00-9 0V10.5m-.75 0h10.5c.621 0 1.125.504 1.125 1.125v7.5c0 .621-.504 1.125-1.125 1.125H7.5a1.125 1.125 0 01-1.125-1.125v-7.5c0-.621.504-1.125 1.125-1.125z" />
+                                                        </svg>
+
+                                                        Locked
+                                                    </span>
+                                                }
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </section>
+            }
+        </div>
     }
 </section>
+
+<!-- Learning Reminder -->
+@if (totalLessons > 0 && completedLessons < totalLessons)
+{
+    <section class="mt-7 rounded-xl border border-sky-500/20 bg-sky-500/5 p-5">
+
+        <div class="flex items-start gap-3">
+
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-400/20 bg-sky-500/10">
+                <svg class="h-5 w-5 text-sky-400"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 3v2.25m6.364.636l-1.59 1.59M21 12h-2.25m-.636 6.364l-1.59-1.59M12 21v-2.25m-6.364-.636l1.59-1.59M3 12h2.25m.636-6.364l1.59 1.59M12 8.25a3.75 3.75 0 100 7.5 3.75 3.75 0 000-7.5z" />
+                </svg>
+            </div>
+
+            <div>
+                <h3 class="font-semibold text-white">
+                    Keep your momentum going!
+                </h3>
+
+                <p class="mt-1 text-sm leading-6 text-slate-400">
+                    Complete your next available lesson to continue your journey and unlock more coding challenges.
+                </p>
+            </div>
+
+        </div>
+    </section>
+}
