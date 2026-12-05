@@ -42,13 +42,11 @@
 
     <title>@(ViewData["Title"] ?? "Student") - CodeQuest</title>
 
-    <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap"
           rel="stylesheet" />
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
     <script>
@@ -86,6 +84,7 @@
             border-right: 1px solid rgba(56, 189, 248, 0.2);
             position: relative;
             overflow: hidden;
+            isolation: isolate;
         }
 
         .nav-item-pill {
@@ -98,32 +97,81 @@
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
 
+        /*
+           The astronaut is outside the sidebar.
+           Its position lets it overlap the sidebar and main content.
+        */
         .sidebar-astronaut {
-            position: absolute;
+            position: fixed;
+            left: calc(16rem - 125px);
+            top: auto;
             bottom: 0;
-            left: 0;
-            width: 145px;
+            transform: none;
+            width: 250px;
+            max-width: none;
             height: auto;
             pointer-events: none;
-            opacity: 0.95;
-            z-index: 10;
+            opacity: 0.75;
+            z-index: 25;
+            filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.2));
+        }
+
+        /*
+           Main content sits above the astronaut.
+           Transparent areas allow the astronaut to remain visible.
+        */
+        .student-main {
+            position: relative;
+            z-index: 30;
+        }
+
+        /*
+           Fixed top navigation.
+        */
+        .student-mobile-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+        }
+
+        .student-desktop-header {
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: 16rem;
+            z-index: 40;
+            background: rgba(9, 13, 22, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        /*
+           Hide the floating astronaut on smaller screens.
+        */
+        @@media (max-width: 767px) {
+            .sidebar-astronaut {
+                display: none;
+            }
+
+            .student-desktop-header {
+                display: none;
+            }
         }
 
         .input-validation-error {
             border-color: #b91c1c;
             background-color: #fef2f2;
         }
-
-        #logoutDialog[open] {
-            margin: auto;
-        }
     </style>
 </head>
 
 <body class="min-h-screen student-body font-sans antialiased">
 
-    <!-- Mobile Header -->
-    <header class="flex items-center justify-between border-b border-sky-500/20 bg-slate-900/80 px-4 py-3 md:hidden">
+    <!-- Fixed Mobile Header -->
+    <header class="student-mobile-header flex items-center justify-between border-b border-sky-500/20 bg-slate-900/90 px-4 py-3 backdrop-blur-md md:hidden">
+
         <div class="flex items-center gap-3">
             <img src="~/images/codequest-stacked-logo.png"
                  alt="CodeQuest"
@@ -135,6 +183,7 @@
                 aria-label="Toggle navigation"
                 aria-controls="sidebar"
                 class="rounded-md p-2 text-slate-300 hover:bg-slate-800 focus:outline-none">
+
             <svg class="h-6 w-6"
                  fill="none"
                  viewBox="0 0 24 24"
@@ -149,7 +198,7 @@
 
     <!-- Sidebar -->
     <aside id="sidebar"
-           class="fixed inset-y-0 left-0 z-30 flex w-64 -translate-x-full flex-col student-sidebar transition-transform md:translate-x-0">
+           class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col student-sidebar transition-transform duration-300 md:translate-x-0 md:z-20">
 
         <!-- Logo -->
         <div class="flex shrink-0 flex-col items-center px-6 pb-2 pt-6 text-center">
@@ -158,10 +207,24 @@
                  class="h-auto w-36" />
         </div>
 
+        <!-- Back to Admin Dashboard -->
+        @if (isAdmin)
+        {
+            <div class="px-6 pb-4 shrink-0">
+                <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })"
+                   class="flex items-center text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors">
+                    <span class="mr-1.5 text-sm">&larr;</span> Back to Admin Dashboard
+                </a>
+            </div>
+        }
+
         <!-- Student Information -->
         <div class="shrink-0 border-b border-sky-500/10 px-6 pb-5 pt-3">
+
             <div class="flex items-center gap-3">
+
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30">
+
                     <svg class="h-5 w-5"
                          fill="none"
                          viewBox="0 0 24 24"
@@ -174,6 +237,7 @@
                 </div>
 
                 <div class="min-w-0">
+
                     <p class="text-xs text-slate-400">
                         Signed in as
                     </p>
@@ -199,8 +263,8 @@
             </div>
         </div>
 
-        <!-- Navigation -->
-        <nav class="mt-3 flex-1 space-y-2 overflow-y-auto px-4 pb-32"
+        <!-- Student Navigation -->
+        <nav class="mt-3 flex-1 space-y-2 overflow-y-auto px-4 pb-8"
              aria-label="Student navigation">
 
             @foreach (var item in nav)
@@ -239,172 +303,93 @@
                 }
             }
         </nav>
-
-        <!-- Sidebar Bottom Actions -->
-        <div class="relative z-20 shrink-0 space-y-2 border-t border-sky-500/20 p-4">
-
-            @if (isAdmin)
-            {
-                <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })"
-                   class="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-sky-400 transition-colors hover:bg-slate-800/60 hover:text-sky-300">
-
-                    <svg class="h-5 w-5"
-                         fill="none"
-                         viewBox="0 0 24 24"
-                         stroke="currentColor"
-                         stroke-width="1.5">
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-                    </svg>
-
-                    Back to Admin Dashboard
-                </a>
-            }
-
-            <button type="button"
-                    id="logoutTrigger"
-                    class="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300">
-
-                <svg class="h-5 w-5"
-                     fill="none"
-                     viewBox="0 0 24 24"
-                     stroke="currentColor"
-                     stroke-width="1.5">
-                    <path stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-                </svg>
-
-                Log out
-            </button>
-        </div>
-
-        <!-- Astronaut Decoration -->
-        <img src="~/images/astronaut.png"
-             alt="Astronaut"
-             class="sidebar-astronaut" />
     </aside>
 
+    <!-- Astronaut is outside the sidebar to prevent clipping -->
+    <img src="~/images/astronaut.png"
+         alt="Astronaut"
+         class="sidebar-astronaut" />
+
     <!-- Main Content -->
-    <main class="flex min-h-screen flex-col md:pl-64">
+    <main class="student-main min-h-screen md:ml-64">
+        <!-- Fixed Desktop Header -->
+        <div class="student-desktop-header hidden md:block">
 
-        <!-- Desktop Header -->
-        <header class="relative z-20 hidden items-center justify-between px-8 pb-2 pt-6 md:flex">
-            <div></div>
+            <header class="relative flex items-center justify-between px-8 pb-2 pt-6">
 
-            <!-- UFO Decoration -->
-            <div class="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2">
-                <img src="~/images/ufo.png"
-                     alt="UFO Graphic"
-                     class="w-28 opacity-95 drop-shadow-[0_0_20px_rgba(56,189,248,0.6)]" />
-            </div>
+                <div></div>
 
-            <!-- Header Controls -->
-            <div class="ml-auto flex items-center gap-4">
-
-                <!-- Profile Indicator -->
-                <div class="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30"
-                     title="@displayName">
-
-                    <svg class="h-5 w-5"
-                         fill="none"
-                         viewBox="0 0 24 24"
-                         stroke="currentColor"
-                         stroke-width="2">
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
+                <!-- UFO Decoration -->
+                <div class="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2">
+                    <img src="~/images/ufo.png"
+                         alt="UFO Graphic"
+                         class="w-28 opacity-95 drop-shadow-[0_0_20px_rgba(56,189,248,0.6)]" />
                 </div>
 
-                <!-- Logout Icon -->
-                <button type="button"
-                        id="logoutTriggerDesktop"
-                        aria-label="Log out"
-                        class="flex h-10 w-10 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+                <!-- Header Controls -->
+                <div class="ml-auto flex items-center gap-4">
 
-                    <svg class="h-5 w-5"
-                         fill="none"
-                         viewBox="0 0 24 24"
-                         stroke="currentColor"
-                         stroke-width="2.5">
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-                    </svg>
-                </button>
-            </div>
-        </header>
+                    <!-- Profile Link -->
+                    <a asp-area="Student"
+                       asp-controller="Profile"
+                       asp-action="Index"
+                       title="View My Profile"
+                       aria-label="View My Profile"
+                       class="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
 
-        <!-- Header Divider -->
-        <div class="mb-6 hidden w-full border-b border-sky-500/20 md:block"></div>
+                        <svg class="h-5 w-5"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="2">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </a>
+
+                    <!-- Logout Icon -->
+                    <form asp-area=""
+                          asp-controller="Auth"
+                          asp-action="Logout"
+                          method="post"
+                          class="inline-flex">
+
+                        <button type="submit"
+                                aria-label="Log out"
+                                class="flex h-10 w-10 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+
+                            <svg class="h-5 w-5 text-white"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2.5">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <!-- Header Divider -->
+            <div class="w-full border-b border-sky-500/20"></div>
+        </div>
 
         <!-- Page Content -->
-        <div class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 sm:px-8">
+        <div class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-20 sm:px-8 md:pt-24">
             @RenderBody()
         </div>
     </main>
 
-    <!-- Logout Confirmation -->
-    <dialog id="logoutDialog"
-            class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-sky-500/20 bg-slate-900 p-0 text-white shadow-2xl backdrop:bg-black/60">
-
-        <div class="p-6">
-            <h2 class="text-lg font-bold text-white">
-                Log out?
-            </h2>
-
-            <p class="mt-2 text-sm text-slate-300">
-                Are you sure you want to log out of your account?
-            </p>
-
-            <div class="mt-6 flex justify-end gap-3">
-
-                <button type="button"
-                        id="cancelLogout"
-                        class="rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800">
-                    No, stay
-                </button>
-
-                <form method="post" action="/Auth/Logout">
-                    @Html.AntiForgeryToken()
-
-                    <button type="submit"
-                            class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700">
-                        Yes, log out
-                    </button>
-                </form>
-            </div>
-        </div>
-    </dialog>
-
+    <!-- Mobile Navigation Script -->
     <script>
-        // Mobile navigation.
         const navToggle = document.getElementById("navToggle");
         const sidebar = document.getElementById("sidebar");
 
         navToggle?.addEventListener("click", function () {
             sidebar.classList.toggle("-translate-x-full");
-        });
-
-        // Logout confirmation.
-        const logoutDialog = document.getElementById("logoutDialog");
-
-        const logoutTrigger = document.getElementById("logoutTrigger");
-        const logoutTriggerDesktop = document.getElementById("logoutTriggerDesktop");
-        const cancelLogout = document.getElementById("cancelLogout");
-
-        logoutTrigger?.addEventListener("click", function () {
-            logoutDialog.showModal();
-        });
-
-        logoutTriggerDesktop?.addEventListener("click", function () {
-            logoutDialog.showModal();
-        });
-
-        cancelLogout?.addEventListener("click", function () {
-            logoutDialog.close();
         });
     </script>
 
