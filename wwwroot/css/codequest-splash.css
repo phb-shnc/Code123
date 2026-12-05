@@ -1,0 +1,132 @@
+/* Full screen space background */
+html, body.splash-body {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 100vh !important;
+    width: 100% !important;
+    background: #090d16 url('/images/bg-splash.jpg') no-repeat center center fixed !important;
+    background-size: cover !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.splash-container {
+    background: transparent !important;
+    text-align: center;
+    max-width: 900px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Logo Wrapper */
+.logo-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+/* Hardcoded "Welcome to" styling */
+.welcome-text {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #38bdf8;
+    letter-spacing: 0.5px;
+    margin-bottom: -10px;
+    text-shadow: 0 2px 10px rgba(56, 189, 248, 0.3);
+}
+
+.logo-main {
+    max-width: 550px;
+    width: 100%;
+    height: auto;
+}
+
+/* Tagline with side divider lines */
+.splash-tagline {
+    font-size: 1.15rem;
+    color: #d1d5db;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 600px;
+    justify-content: center;
+}
+
+    .splash-tagline::before, .splash-tagline::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.3);
+        margin: 0 15px;
+    }
+
+/* Side-by-side cards layout */
+.splash-cards-wrapper {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.splash-card {
+    background: rgba(15, 28, 54, 0.75);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 35px 30px;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 25px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.splash-card-login {
+    border: 2px solid #3b82f6;
+}
+
+.splash-card-signup {
+    border: 2px solid #8b5cf6;
+}
+
+.splash-card p {
+    font-size: 1.1rem;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* Buttons */
+.btn-custom-login, .btn-custom-signup {
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-weight: 600;
+    text-decoration: none;
+    color: white;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    display: inline-block;
+}
+
+.btn-custom-login {
+    background-color: #1d4ed8;
+    border: 1px solid #93c5fd;
+}
+
+.btn-custom-signup {
+    background-color: #7c3aed;
+    border: 1px solid #c4b5fd;
+}
+
+    .btn-custom-login:hover, .btn-custom-signup:hover {
+        transform: scale(1.03);
+        opacity: 0.95;
+        color: white;
+    }
