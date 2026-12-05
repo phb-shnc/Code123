@@ -11,73 +11,156 @@
         ?? "Student";
 }
 
-<section class="rounded-xl border border-stone-200 bg-white p-6 sm:p-8">
-    <p class="text-sm font-medium text-brand-700">
-        STUDENT DASHBOARD
-    </p>
+<!-- Dashboard Welcome -->
+<section class="relative overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-slate-900/95 via-slate-900/85 to-blue-950/90 p-6 shadow-xl shadow-black/20 sm:p-8">
 
-    <h1 class="mt-2 text-2xl font-bold sm:text-3xl">
-        Welcome back, @displayName!
-    </h1>
+    <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 right-1/3 h-48 w-48 rounded-full bg-blue-500/10 blur-3xl"></div>
 
-    <p class="mt-3 max-w-2xl text-stone-600">
-        Ready to continue your programming journey?
-        Explore your learning paths, complete lessons, and improve your skills.
-    </p>
+    <div class="relative z-10 max-w-3xl">
+        <div class="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5">
+            <span class="h-2 w-2 rounded-full bg-sky-400"></span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Student Dashboard
+            </span>
+        </div>
 
-    <a asp-area="Student"
-       asp-controller="LearningPath"
-       asp-action="Index"
-       class="mt-5 inline-block rounded-md bg-brand-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800">
-        Explore Learning Paths
-    </a>
+        <h1 class="mt-5 text-2xl font-bold leading-tight text-white sm:text-4xl">
+            Welcome back, @displayName!
+        </h1>
+
+        <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
+            Ready to continue your programming journey?
+            Explore your learning paths, complete lessons, and improve your skills.
+        </p>
+
+        <a asp-area="Student"
+           asp-controller="LearningPath"
+           asp-action="Index"
+           class="mt-6 inline-flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400 hover:shadow-sky-400/30">
+
+            Explore Learning Paths
+
+            <svg class="h-4 w-4"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+        </a>
+    </div>
 </section>
 
-<section class="mt-8" aria-labelledby="overview-heading">
-    <h2 id="overview-heading" class="text-lg font-semibold">
-        Your learning overview
-    </h2>
+<!-- Learning Overview -->
+<section class="mt-9" aria-labelledby="overview-heading">
 
-    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
-        <div class="rounded-xl border border-stone-200 bg-white p-5">
-            <p class="text-sm text-stone-500">
-                Enrolled Learning Paths
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                Your Statistics
             </p>
 
-            <p class="mt-3 text-3xl font-bold text-stone-800">
+            <h2 id="overview-heading" class="mt-1 text-xl font-bold text-white">
+                Learning Overview
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-400">
+                Here's a look at your learning activity.
+            </p>
+        </div>
+    </div>
+
+    <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <!-- Enrolled Learning Paths -->
+        <div class="rounded-2xl border border-sky-500/20 bg-slate-900/70 p-5 shadow-lg shadow-black/10 backdrop-blur-md transition-all hover:border-sky-400/40">
+
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-slate-300">
+                    Enrolled Learning Paths
+                </p>
+
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/20 bg-sky-500/10">
+                    <svg class="h-5 w-5 text-sky-400"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.6">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z" />
+                    </svg>
+                </div>
+            </div>
+
+            <p class="mt-5 text-4xl font-bold text-white">
                 @Model.PublishedLearningPathCount
             </p>
 
-            <p class="mt-1 text-xs text-stone-500">
+            <p class="mt-2 text-xs text-slate-400">
                 Currently enrolled
             </p>
         </div>
 
-        <div class="rounded-xl border border-stone-200 bg-white p-5">
-            <p class="text-sm text-stone-500">
-                Completed Lessons
-            </p>
+        <!-- Completed Lessons -->
+        <div class="rounded-2xl border border-emerald-500/20 bg-slate-900/70 p-5 shadow-lg shadow-black/10 backdrop-blur-md transition-all hover:border-emerald-400/40">
 
-            <p class="mt-3 text-3xl font-bold text-green-700">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-slate-300">
+                    Completed Lessons
+                </p>
+
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-500/10">
+                    <svg class="h-5 w-5 text-emerald-400"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.6">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M9 12.75l2.25 2.25L15 11.25m6 1.5a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+
+            <p class="mt-5 text-4xl font-bold text-white">
                 @Model.CompletedLessonCount
             </p>
 
-            <p class="mt-1 text-xs text-stone-500">
+            <p class="mt-2 text-xs text-slate-400">
                 Successfully completed
             </p>
         </div>
 
-        <div class="rounded-xl border border-stone-200 bg-white p-5">
-            <p class="text-sm text-stone-500">
-                Available Lessons
-            </p>
+        <!-- Available Lessons -->
+        <div class="rounded-2xl border border-blue-500/20 bg-slate-900/70 p-5 shadow-lg shadow-black/10 backdrop-blur-md transition-all hover:border-blue-400/40">
 
-            <p class="mt-3 text-3xl font-bold text-brand-700">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-slate-300">
+                    Available Lessons
+                </p>
+
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/10">
+                    <svg class="h-5 w-5 text-blue-400"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.6">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+                    </svg>
+                </div>
+            </div>
+
+            <p class="mt-5 text-4xl font-bold text-white">
                 @Model.AvailableLessonCount
             </p>
 
-            <p class="mt-1 text-xs text-stone-500">
+            <p class="mt-2 text-xs text-slate-400">
                 Ready for you to continue
             </p>
         </div>
@@ -85,38 +168,74 @@
     </div>
 </section>
 
-<section class="mt-8" aria-labelledby="paths-heading">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+<!-- Learning Paths -->
+<section class="mt-10" aria-labelledby="paths-heading">
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h2 id="paths-heading" class="text-lg font-semibold">
-                Your learning paths
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                Your Courses
+            </p>
+
+            <h2 id="paths-heading" class="mt-1 text-xl font-bold text-white">
+                Your Learning Paths
             </h2>
 
-            <p class="mt-1 text-sm text-stone-500">
-                Track your progress and continue learning.
+            <p class="mt-1 text-sm text-slate-400">
+                Track your progress and continue where you left off.
             </p>
         </div>
 
         <a asp-area="Student"
            asp-controller="LearningPath"
            asp-action="Index"
-           class="text-sm font-medium text-brand-700 hover:text-brand-800">
-            View all paths &rarr;
+           class="inline-flex items-center gap-1 text-sm font-semibold text-sky-400 transition-colors hover:text-sky-300">
+            View all paths
+
+            <svg class="h-4 w-4"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
         </a>
     </div>
 
-    <div class="mt-4 space-y-4">
+    <div class="mt-5 space-y-4">
 
         @if (!Model.LearningPaths.Any())
         {
-            <div class="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center">
-                <h3 class="font-semibold text-stone-800">
+            <div class="rounded-2xl border border-dashed border-sky-500/30 bg-slate-900/60 p-8 text-center backdrop-blur-md">
+
+                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/20 bg-sky-500/10">
+                    <svg class="h-7 w-7 text-sky-400"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.5">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M12 6v12m6-6H6m16 0a10 10 0 11-20 0 10 10 0 0120 0z" />
+                    </svg>
+                </div>
+
+                <h3 class="mt-4 font-semibold text-white">
                     No enrolled learning paths yet
                 </h3>
 
-                <p class="mt-2 text-sm text-stone-500">
+                <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
                     Enroll in a learning path from the Learning Paths tab to start tracking your progress here.
                 </p>
+
+                <a asp-area="Student"
+                   asp-controller="LearningPath"
+                   asp-action="Index"
+                   class="mt-5 inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-400">
+                    Browse Learning Paths
+                </a>
             </div>
         }
         else
@@ -128,59 +247,81 @@
                         path.CompletedLessons * 100.0 / path.TotalLessons)
                     : 0;
 
-                <div class="rounded-xl border border-stone-200 bg-white p-5 sm:p-6">
+                <article class="rounded-2xl border border-sky-500/20 bg-slate-900/70 p-5 shadow-lg shadow-black/10 backdrop-blur-md transition-all hover:border-sky-400/40 sm:p-6">
 
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h3 class="text-lg font-semibold text-stone-800">
+                    <!-- Path Information -->
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+
+                        <div class="min-w-0">
+                            <h3 class="text-lg font-bold text-white sm:text-xl">
                                 @path.Title
                             </h3>
 
-                            <p class="mt-1 text-xs font-medium text-stone-500">
-                                @path.Level
-                            </p>
+                            <div class="mt-2 inline-flex items-center rounded-full border border-sky-400/20 bg-sky-500/10 px-3 py-1">
+                                <span class="text-xs font-medium text-sky-300">
+                                    @path.Level
+                                </span>
+                            </div>
                         </div>
 
-                        <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-                            @path.CompletedLessons / @path.TotalLessons lessons completed
+                        <span class="rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+                            @path.CompletedLessons / @path.TotalLessons completed
                         </span>
                     </div>
 
-                    <div class="mt-5">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="font-medium text-stone-600">
-                                Learning progress
+                    <!-- Progress -->
+                    <div class="mt-6">
+
+                        <div class="flex items-center justify-between gap-3 text-sm">
+                            <span class="font-medium text-slate-300">
+                                Learning Progress
                             </span>
 
-                            <span class="font-semibold text-stone-700">
+                            <span class="font-bold text-sky-300">
                                 @progressPercentage%
                             </span>
                         </div>
 
-                        <div class="mt-2 h-2 overflow-hidden rounded-full bg-stone-100">
-                            <div class="h-full rounded-full bg-brand-700"
+                        <div class="mt-3 h-2.5 overflow-hidden rounded-full border border-slate-700/50 bg-slate-800">
+                            <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-500"
                                  style="width: @progressPercentage%">
                             </div>
                         </div>
                     </div>
 
-                    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-xs text-stone-500">
-                            @path.AvailableLessons lesson(s) available to continue
-                        </div>
+                    <!-- Path Footer -->
+                    <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-700/70 pt-5">
+
+                        <p class="text-xs text-slate-400">
+                            <span class="font-semibold text-slate-300">
+                                @path.AvailableLessons
+                            </span>
+                            lesson(s) available to continue
+                        </p>
 
                         <a asp-area="Student"
                            asp-controller="LearningPath"
                            asp-action="Lessons"
                            asp-route-id="@path.LearningPathId"
-                           class="rounded-md bg-brand-700 px-4 py-2 text-xs font-medium text-white hover:bg-brand-800">
+                           class="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-500 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-sky-500/10 transition-all hover:bg-sky-400">
+
                             @(path.CompletedLessons == path.TotalLessons && path.TotalLessons > 0
                                 ? "Review Lessons"
                                 : "Continue Learning")
+
+                            <svg class="h-4 w-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                            </svg>
                         </a>
                     </div>
 
-                </div>
+                </article>
             }
         }
 

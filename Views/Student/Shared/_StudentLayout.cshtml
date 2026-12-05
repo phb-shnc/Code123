@@ -1,4 +1,5 @@
-﻿@{
+﻿
+@{
     var path = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
     var active = ViewData["Active"] as string ?? "";
 
@@ -11,12 +12,19 @@
     else if (path.StartsWith("/student/profile"))
         active = "profile";
 
-    var nav = new (string Key, string Label, string Href, bool Enabled)[]
+    var nav = new (string Key, string Label, string Href, string Icon, bool Enabled)[]
     {
-        ("dashboard", "Dashboard", "/Student/Dashboard", true),
-        ("learning", "Learning Paths", "/Student/LearningPath", true),
-        ("leaderboard", "Leaderboard", "/Student/Leaderboard", true),
-        ("profile", "My Profile", "/Student/Profile", true)
+        ("dashboard", "Dashboard", "/Student/Dashboard",
+            "M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25", true),
+
+        ("learning", "Learning Paths", "/Student/LearningPath",
+            "M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z", true),
+
+        ("leaderboard", "Leaderboard", "/Student/Leaderboard",
+            "M8.25 6.75h7.5M8.25 10.5h7.5m-7.5 3.75h4.5M3.75 5.25A2.25 2.25 0 016 3h12a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0118 21H6a2.25 2.25 0 01-2.25-2.25V5.25z", true),
+
+        ("profile", "My Profile", "/Student/Profile",
+            "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z", true)
     };
 
     var displayName = User.FindFirst("FullName")?.Value
@@ -31,13 +39,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+
     <title>@(ViewData["Title"] ?? "Student") - CodeQuest</title>
 
+    <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap"
+          rel="stylesheet" />
 
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+
     <script>
         tailwind.config = {
             theme: {
@@ -47,33 +60,88 @@
                     },
                     colors: {
                         brand: {
-                            50: '#eef7f5',
-                            100: '#d5ece7',
-                            600: '#1f7a6d',
-                            700: '#17625a',
-                            800: '#124d47'
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985'
                         }
                     }
                 }
             }
         }
     </script>
+
+    <style>
+        body.student-body {
+            background: #090d16 url('/images/bg-splash.jpg') no-repeat center center fixed !important;
+            background-size: cover !important;
+            color: #ffffff;
+        }
+
+        .student-sidebar {
+            background: rgba(15, 28, 54, 0.75);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-right: 1px solid rgba(56, 189, 248, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item-pill {
+            transition: all 0.2s ease;
+        }
+
+        .nav-item-active {
+            background: rgba(15, 28, 54, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar-astronaut {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 145px;
+            height: auto;
+            pointer-events: none;
+            opacity: 0.95;
+            z-index: 10;
+        }
+
+        .input-validation-error {
+            border-color: #b91c1c;
+            background-color: #fef2f2;
+        }
+
+        #logoutDialog[open] {
+            margin: auto;
+        }
+    </style>
 </head>
 
-<body class="min-h-screen bg-stone-50 font-sans text-stone-800 antialiased">
+<body class="min-h-screen student-body font-sans antialiased">
 
     <!-- Mobile Header -->
-    <header class="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 md:hidden">
-        <span class="font-bold text-brand-800">CodeQuest</span>
+    <header class="flex items-center justify-between border-b border-sky-500/20 bg-slate-900/80 px-4 py-3 md:hidden">
+        <div class="flex items-center gap-3">
+            <img src="~/images/codequest-stacked-logo.png"
+                 alt="CodeQuest"
+                 class="h-9 w-auto" />
+        </div>
 
         <button type="button"
                 id="navToggle"
                 aria-label="Toggle navigation"
                 aria-controls="sidebar"
-                class="rounded-md p-2 text-stone-600 hover:bg-stone-100">
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"
-                 stroke="currentColor" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round"
+                class="rounded-md p-2 text-slate-300 hover:bg-slate-800 focus:outline-none">
+            <svg class="h-6 w-6"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="1.5">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
                       d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
             </svg>
         </button>
@@ -81,39 +149,80 @@
 
     <!-- Sidebar -->
     <aside id="sidebar"
-           class="fixed inset-y-0 left-0 z-30 flex w-64 -translate-x-full flex-col border-r border-stone-200 bg-white transition-transform md:translate-x-0">
+           class="fixed inset-y-0 left-0 z-30 flex w-64 -translate-x-full flex-col student-sidebar transition-transform md:translate-x-0">
 
-        <div class="border-b border-stone-100 px-6 py-5">
-            <div class="text-xl font-bold text-brand-800">CodeQuest</div>
-            <p class="mt-1 text-xs text-stone-500">Student Portal</p>
+        <!-- Logo -->
+        <div class="flex shrink-0 flex-col items-center px-6 pb-2 pt-6 text-center">
+            <img src="~/images/codequest-stacked-logo.png"
+                 alt="CODE QUEST"
+                 class="h-auto w-36" />
         </div>
 
-        <div class="border-b border-stone-100 px-6 py-4">
-            <p class="text-xs text-stone-500">Signed in as</p>
-            <p class="mt-1 truncate font-semibold">@displayName</p>
+        <!-- Student Information -->
+        <div class="shrink-0 border-b border-sky-500/10 px-6 pb-5 pt-3">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30">
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.8">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </div>
 
-            @if (isAdmin)
-            {
-                <span class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
-                    Admin Preview
-                </span>
-            }
-            else
-            {
-                <span class="mt-1 inline-block rounded-full bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700">
-                    Student
-                </span>
-            }
+                <div class="min-w-0">
+                    <p class="text-xs text-slate-400">
+                        Signed in as
+                    </p>
+
+                    <p class="truncate text-sm font-semibold text-white"
+                       title="@displayName">
+                        @displayName
+                    </p>
+
+                    @if (isAdmin)
+                    {
+                        <span class="mt-1 inline-block rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                            Admin Preview
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="mt-1 inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-300">
+                            Student
+                        </span>
+                    }
+                </div>
+            </div>
         </div>
 
-        <nav class="flex-1 space-y-1 px-3 py-4" aria-label="Student navigation">
+        <!-- Navigation -->
+        <nav class="mt-3 flex-1 space-y-2 overflow-y-auto px-4 pb-32"
+             aria-label="Student navigation">
+
             @foreach (var item in nav)
             {
+                bool isActive = active == item.Key;
+
                 if (item.Enabled)
                 {
                     <a href="@item.Href"
-                       class="flex items-center gap-3 rounded-md px-3 py-2 text-sm @(active == item.Key ? "bg-brand-50 font-semibold text-brand-800" : "text-stone-600 hover:bg-stone-100")"
-                       aria-current="@(active == item.Key ? "page" : null)">
+                       class="nav-item-pill flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm font-medium @(isActive ? "nav-item-active font-semibold text-sky-300" : "text-slate-300 hover:bg-slate-800/50 hover:text-white")"
+                       aria-current="@(isActive ? "page" : null)">
+
+                        <svg class="h-5 w-5 shrink-0 @(isActive ? "text-sky-400" : "text-slate-400")"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.5">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="@item.Icon" />
+                        </svg>
+
                         @item.Label
                     </a>
                 }
@@ -121,55 +230,140 @@
                 {
                     <span title="This section is not available yet."
                           aria-disabled="true"
-                          class="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-2 text-sm text-stone-400">
+                          class="flex cursor-not-allowed items-center justify-between rounded-xl px-4 py-3 text-sm text-slate-500">
+
                         @item.Label
+
                         <span class="text-xs">Coming soon</span>
                     </span>
                 }
             }
         </nav>
 
-        <div class="border-t border-stone-200 p-3 space-y-1">
+        <!-- Sidebar Bottom Actions -->
+        <div class="relative z-20 shrink-0 space-y-2 border-t border-sky-500/20 p-4">
 
             @if (isAdmin)
             {
                 <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })"
-                   class="block w-full rounded-md px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50">
-                    ← Back to Admin Dashboard
+                   class="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-sky-400 transition-colors hover:bg-slate-800/60 hover:text-sky-300">
+
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.5">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+
+                    Back to Admin Dashboard
                 </a>
             }
 
             <button type="button"
                     id="logoutTrigger"
-                    class="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
+                    class="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300">
+
+                <svg class="h-5 w-5"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.5">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                </svg>
+
                 Log out
             </button>
-
         </div>
+
+        <!-- Astronaut Decoration -->
+        <img src="~/images/astronaut.png"
+             alt="Astronaut"
+             class="sidebar-astronaut" />
     </aside>
 
     <!-- Main Content -->
-    <main class="md:pl-64">
-        <div class="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+    <main class="flex min-h-screen flex-col md:pl-64">
+
+        <!-- Desktop Header -->
+        <header class="relative z-20 hidden items-center justify-between px-8 pb-2 pt-6 md:flex">
+            <div></div>
+
+            <!-- UFO Decoration -->
+            <div class="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2">
+                <img src="~/images/ufo.png"
+                     alt="UFO Graphic"
+                     class="w-28 opacity-95 drop-shadow-[0_0_20px_rgba(56,189,248,0.6)]" />
+            </div>
+
+            <!-- Header Controls -->
+            <div class="ml-auto flex items-center gap-4">
+
+                <!-- Profile Indicator -->
+                <div class="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30"
+                     title="@displayName">
+
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </div>
+
+                <!-- Logout Icon -->
+                <button type="button"
+                        id="logoutTriggerDesktop"
+                        aria-label="Log out"
+                        class="flex h-10 w-10 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2.5">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Header Divider -->
+        <div class="mb-6 hidden w-full border-b border-sky-500/20 md:block"></div>
+
+        <!-- Page Content -->
+        <div class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 sm:px-8">
             @RenderBody()
         </div>
     </main>
 
     <!-- Logout Confirmation -->
     <dialog id="logoutDialog"
-            class="w-[calc(100%-2rem)] max-w-md rounded-xl p-0 shadow-xl backdrop:bg-stone-900/40">
+            class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-sky-500/20 bg-slate-900 p-0 text-white shadow-2xl backdrop:bg-black/60">
 
         <div class="p-6">
-            <h2 class="text-lg font-bold">Log out?</h2>
+            <h2 class="text-lg font-bold text-white">
+                Log out?
+            </h2>
 
-            <p class="mt-2 text-sm text-stone-600">
+            <p class="mt-2 text-sm text-slate-300">
                 Are you sure you want to log out of your account?
             </p>
 
             <div class="mt-6 flex justify-end gap-3">
+
                 <button type="button"
                         id="cancelLogout"
-                        class="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50">
+                        class="rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800">
                     No, stay
                 </button>
 
@@ -177,7 +371,7 @@
                     @Html.AntiForgeryToken()
 
                     <button type="submit"
-                            class="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+                            class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700">
                         Yes, log out
                     </button>
                 </form>
@@ -186,6 +380,7 @@
     </dialog>
 
     <script>
+        // Mobile navigation.
         const navToggle = document.getElementById("navToggle");
         const sidebar = document.getElementById("sidebar");
 
@@ -193,13 +388,22 @@
             sidebar.classList.toggle("-translate-x-full");
         });
 
+        // Logout confirmation.
         const logoutDialog = document.getElementById("logoutDialog");
 
-        document.getElementById("logoutTrigger").addEventListener("click", function () {
+        const logoutTrigger = document.getElementById("logoutTrigger");
+        const logoutTriggerDesktop = document.getElementById("logoutTriggerDesktop");
+        const cancelLogout = document.getElementById("cancelLogout");
+
+        logoutTrigger?.addEventListener("click", function () {
             logoutDialog.showModal();
         });
 
-        document.getElementById("cancelLogout").addEventListener("click", function () {
+        logoutTriggerDesktop?.addEventListener("click", function () {
+            logoutDialog.showModal();
+        });
+
+        cancelLogout?.addEventListener("click", function () {
             logoutDialog.close();
         });
     </script>
