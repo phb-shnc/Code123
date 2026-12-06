@@ -1,62 +1,99 @@
 @model Code123.Models.LearningPathFormModel
 @{
     var isNew = Model.Id == 0;
-    ViewData["Title"] = isNew ? "New learning path" : "Edit learning path";
+    ViewData["Title"] = isNew ? "Add Learning Path" : "Edit Learning Path";
     ViewData["Active"] = "paths";
     Layout = "~/Views/Admin/Shared/_AdminLayout.cshtml";
 
-    var input = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30";
-    var error = "mt-1 block text-sm text-red-700";
+    var input = "mt-2 block w-full rounded-xl border-2 border-slate-400/70 bg-transparent px-4 py-2.5 text-sm text-white placeholder-slate-400 transition focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30";
+    var selectInput = "mt-2 block w-full rounded-xl border-2 border-slate-400/70 bg-[#202325] px-4 py-2.5 text-sm text-white transition focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30";
+    var label = "block text-sm font-bold text-white";
+    var error = "mt-1.5 block text-xs font-medium text-rose-400";
 }
 
-<h1 class="text-2xl font-bold">@ViewData["Title"]</h1>
-<p class="text-sm text-stone-600">@(isNew ? "Fill in the details to add a learning path." : "Update the details and save your changes.")</p>
+<div class="relative mx-auto mt-10 max-w-3xl">
+    @* Top-Left UFO Graphic (Updated filename to ufo-form.png) *@
+    <img src="~/images/admin/ufo-form.png"
+         alt=""
+         aria-hidden="true"
+         class="pointer-events-none absolute -left-16 -top-14 z-20 w-36 select-none drop-shadow-[0_10px_25px_rgba(56,189,248,0.35)] sm:-left-20 sm:-top-16 sm:w-44" />
 
-<form asp-area="Admin" asp-controller="LearningPaths" asp-action="Save" method="post" class="mt-6 max-w-2xl space-y-5 rounded-xl border border-stone-200 bg-white p-6">
-    <input type="hidden" asp-for="Id" />
+    @* Bottom-Right Running Astronaut Graphic *@
+    <img src="~/images/astronaut-running.png"
+         alt=""
+         aria-hidden="true"
+         class="pointer-events-none absolute -bottom-12 -right-10 z-20 w-32 select-none drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:-bottom-14 sm:-right-14 sm:w-40" />
 
-    <div>
-        <label asp-for="Title" class="block text-sm font-medium">Title</label>
-        <input asp-for="Title" class="@input" placeholder="e.g. Web development basics" />
-        <span asp-validation-for="Title" class="@error"></span>
-    </div>
-
-    <div class="grid gap-5 sm:grid-cols-2">
-        <div>
-            <label asp-for="Level" class="block text-sm font-medium">Level</label>
-            <select asp-for="Level" class="@input">
-                <option value="Beginner">Beginner</option>
-                <option value="Intermediate">Intermediate</option>
-                <option value="Advanced">Advanced</option>
-            </select>
-            <span asp-validation-for="Level" class="@error"></span>
+    @* Main Form Card *@
+    <div class="relative z-10 rounded-3xl border border-sky-300/60 bg-[#202325]/95 p-8 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-10">
+        
+        @* Header *@
+        <div class="mb-7">
+            <h1 class="text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]">
+                @ViewData["Title"]
+            </h1>
+            <p class="mt-1 text-sm text-slate-300">
+                @(isNew ? "Fill in the details to add a learning path." : "Update the details and save your changes.")
+            </p>
         </div>
-        <div>
-            <label asp-for="Status" class="block text-sm font-medium">Status</label>
-            <select asp-for="Status" class="@input">
-                <option value="Draft">Draft</option>
-                <option value="Published">Published</option>
-            </select>
-            <span asp-validation-for="Status" class="@error"></span>
-        </div>
-    </div>
 
-    <div>
-        <label asp-for="DisplayOrder" class="block text-sm font-medium">Display order</label>
-        <input asp-for="DisplayOrder" type="number" min="1" class="@input sm:w-40" />
-        <span asp-validation-for="DisplayOrder" class="@error"></span>
-    </div>
+        <form asp-area="Admin" asp-controller="LearningPaths" asp-action="Save" method="post" class="space-y-5">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
 
-    <div>
-        <label asp-for="Description" class="block text-sm font-medium">Description</label>
-        <textarea asp-for="Description" rows="5" class="@input" placeholder="What will learners get from this path?"></textarea>
-        <span asp-validation-for="Description" class="@error"></span>
-    </div>
+            @* Title *@
+            <div>
+                <label asp-for="Title" class="@label">Path Name</label>
+                <input asp-for="Title" class="@input" placeholder="e.g. Web development basics" />
+                <span asp-validation-for="Title" class="@error"></span>
+            </div>
 
-    <div class="flex justify-end gap-3 border-t border-stone-100 pt-5">
-        <a asp-area="Admin" asp-controller="LearningPaths" asp-action="Index" class="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50">Cancel</a>
-        <button type="submit" class="rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
-            @(isNew ? "Create learning path" : "Save changes")
-        </button>
+            @* Level & Status (Side-by-side) *@
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label asp-for="Level" class="@label">Difficulty</label>
+                    <select asp-for="Level" class="@selectInput">
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                    </select>
+                    <span asp-validation-for="Level" class="@error"></span>
+                </div>
+                <div>
+                    <label asp-for="Status" class="@label">Status</label>
+                    <select asp-for="Status" class="@selectInput">
+                        <option value="Draft">Draft</option>
+                        <option value="Published">Published</option>
+                    </select>
+                    <span asp-validation-for="Status" class="@error"></span>
+                </div>
+            </div>
+
+            @* Display Order *@
+            <div>
+                <label asp-for="DisplayOrder" class="@label">Display Order</label>
+                <input asp-for="DisplayOrder" type="number" min="1" class="@input sm:w-44" />
+                <span asp-validation-for="DisplayOrder" class="@error"></span>
+            </div>
+
+            @* Description *@
+            <div>
+                <label asp-for="Description" class="@label">Path Description</label>
+                <textarea asp-for="Description" rows="4" class="@input" placeholder="What will learners get from this path?"></textarea>
+                <span asp-validation-for="Description" class="@error"></span>
+            </div>
+
+            @* Action Buttons *@
+            <div class="flex flex-wrap items-center justify-end gap-4 pt-4">
+                <button type="submit"
+                        class="rounded-full bg-white px-7 py-2.5 text-sm font-bold text-slate-900 shadow-md transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    @(isNew ? "Create Path" : "Save Changes")
+                </button>
+                <a asp-area="Admin" asp-controller="LearningPaths" asp-action="Index"
+                   class="rounded-full bg-[#6c92b0] px-8 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#5b809d]">
+                    Cancel
+                </a>
+            </div>
+        </form>
     </div>
-</form>
+</div>

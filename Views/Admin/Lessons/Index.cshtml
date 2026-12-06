@@ -27,7 +27,30 @@
 
     string? selectedLearningPathTitle =
         ViewBag.SelectedLearningPathTitle as string;
+
+    var input = "mt-2 block w-full rounded-2xl border border-sky-500/20 bg-slate-900/80 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400 shadow-inner";
+    var label = "block text-sm font-bold text-white mb-1";
+    var error = "mt-1.5 block text-xs font-medium text-rose-400";
 }
+
+<!-- Custom Scrollbar & Modal Styling -->
+<style>
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.6);
+        border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(56, 189, 248, 0.3);
+        border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: rgba(56, 189, 248, 0.5);
+    }
+</style>
 
 <!-- Page Header & Action Bar -->
 <div class="mb-8 pt-10 sm:pt-12 flex flex-wrap items-center justify-between gap-4">
@@ -218,21 +241,34 @@ else
     }
 }
 
-<!-- Create and Edit Modal -->
-<dialog id="lessonModal"
-        class="w-full max-w-2xl rounded-2xl border border-sky-500/30 bg-slate-900/95 text-white p-0 shadow-2xl backdrop-blur-xl backdrop:bg-slate-950/80">
+<!-- Custom Modal Overlay with Floating Graphics -->
+<div id="lessonModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden">
 
-    <form id="lessonForm"
-          method="post"
-          action="@Url.Action("Create", "Lessons", new { area = "Admin" })"
-          class="p-6">
+    <!-- Modal Dialog Box Container (overflow-visible so graphics pop out) -->
+    <div class="relative w-full max-w-3xl rounded-3xl border border-sky-300/60 bg-[#202325]/95 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65)] my-8 max-h-[90vh] flex flex-col overflow-visible">
 
-        @Html.AntiForgeryToken()
+        <!-- Top-Left UFO Graphic -->
+        <img src="~/images/ufo-form.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -left-16 -top-14 z-30 w-36 select-none drop-shadow-[0_10px_25px_rgba(56,189,248,0.35)] sm:-left-20 sm:-top-16 sm:w-44" />
 
-        <div class="mb-5 flex items-center justify-between border-b border-sky-500/20 pb-4">
-            <h2 id="lessonModalTitle" class="text-xl font-bold text-white">
-                Create Lesson
-            </h2>
+        <!-- Bottom-Right Running Astronaut Graphic -->
+        <img src="~/images/astronaut-running.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -bottom-12 -right-16 z-30 w-32 select-none drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:-bottom-14 sm:-right-22 sm:w-40" />
+
+        <!-- Modal Header -->
+        <div class="relative z-10 flex items-center justify-between border-b border-sky-500/20 px-8 py-6 bg-slate-950/40 rounded-t-3xl shrink-0">
+            <div>
+                <h2 id="lessonModalTitle" class="text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]">
+                    Lesson
+                </h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    Fill in the details to add or update a lesson.
+                </p>
+            </div>
 
             <button type="button"
                     onclick="closeLessonModal()"
@@ -242,33 +278,110 @@ else
             </button>
         </div>
 
-        <div asp-validation-summary="ModelOnly"
-             class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
-        </div>
+        <!-- Modal Form with Custom Scrollbar for inner body -->
+        <form id="lessonForm"
+              method="post"
+              action="@Url.Action("Create", "Lessons", new { area = "Admin" })"
+              class="relative z-10 p-8 sm:p-10 overflow-y-auto custom-scrollbar flex-1 space-y-5">
 
-        <partial name="~/Views/Admin/Lessons/_FormFields.cshtml"
-                 model="@(new Code123.Models.LessonModel())" />
+            @Html.AntiForgeryToken()
 
-        <div class="mt-6 flex justify-end gap-3 border-t border-slate-800 pt-5">
-            <button type="button"
-                    onclick="closeLessonModal()"
-                    class="rounded-xl border border-sky-500/30 bg-slate-800/40 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition-all">
-                Cancel
-            </button>
+            <div asp-validation-summary="ModelOnly"
+                 class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
+            </div>
 
-            <button type="submit"
-                    class="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all">
-                Save Lesson
-            </button>
-        </div>
-    </form>
-</dialog>
+            <div class="space-y-4">
+                <div>
+                    <label asp-for="@(new Code123.Models.LessonModel().UnitId)" class="@label">Unit</label>
+                    <select asp-for="@(new Code123.Models.LessonModel().UnitId)" name="UnitId"
+                            asp-items="ViewBag.UnitId"
+                            class="@input">
+                        <option value="" class="bg-slate-900 text-white">Select a unit</option>
+                    </select>
+                    <span asp-validation-for="@(new Code123.Models.LessonModel().UnitId)" class="@error"></span>
+                </div>
 
-<style>
-    #lessonModal[open] {
-        margin: auto;
-    }
-</style>
+                <div>
+                    <label asp-for="@(new Code123.Models.LessonModel().Title)" class="@label">Lesson Title</label>
+                    <input asp-for="@(new Code123.Models.LessonModel().Title)" name="Title"
+                           class="@input"
+                           placeholder="Enter lesson title" />
+                    <span asp-validation-for="@(new Code123.Models.LessonModel().Title)" class="@error"></span>
+                </div>
+
+                <div>
+                    <label asp-for="@(new Code123.Models.LessonModel().Content)" class="@label">
+                        Lesson Content
+                    </label>
+
+                    <div class="overflow-hidden rounded-2xl border border-sky-500/20 bg-slate-950/60 shadow-xl mt-2">
+                        <!-- Editor Toolbar -->
+                        <div id="lessonEditorToolbar"
+                             class="flex flex-wrap items-center gap-1 border-b border-sky-500/20 bg-slate-900/90 p-2 text-slate-200">
+                            <span class="ql-formats">
+                                <select class="ql-header bg-slate-800 text-white border border-sky-500/30 rounded px-1">
+                                    <option value="1">Heading 1</option>
+                                    <option value="2">Heading 2</option>
+                                    <option selected>Normal</option>
+                                </select>
+                            </span>
+                            <span class="ql-formats">
+                                <button type="button" class="ql-bold"></button>
+                                <button type="button" class="ql-italic"></button>
+                                <button type="button" class="ql-underline"></button>
+                            </span>
+                            <span class="ql-formats">
+                                <button type="button" class="ql-list" value="ordered"></button>
+                                <button type="button" class="ql-list" value="bullet"></button>
+                            </span>
+                            <span class="ql-formats">
+                                <button type="button" class="ql-code"></button>
+                                <button type="button" class="ql-code-block"></button>
+                            </span>
+                            <span class="ql-formats">
+                                <button type="button" class="ql-image"></button>
+                            </span>
+                            <span class="ql-formats">
+                                <button type="button" class="ql-clean"></button>
+                            </span>
+                        </div>
+
+                        <!-- Rich Text Editor -->
+                        <div id="lessonEditor"
+                             class="min-h-[220px] text-sm text-white p-3">
+                        </div>
+                    </div>
+
+                    <!-- Hidden field used for form submission -->
+                    <textarea asp-for="@(new Code123.Models.LessonModel().Content)"
+                              name="Content"
+                              id="Content"
+                              hidden></textarea>
+
+                    <span asp-validation-for="@(new Code123.Models.LessonModel().Content)" class="@error"></span>
+
+                    <p class="mt-2 text-xs text-slate-400">
+                        Use the toolbar to format text, create code blocks, and organize your lesson.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-end gap-4 border-t border-slate-800 pt-5 mt-4">
+                <a href="javascript:void(0)"
+                   onclick="closeLessonModal()"
+                   class="rounded-full bg-[#6c92b0] px-8 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#5b809d]">
+                    Cancel
+                </a>
+
+                <button type="submit"
+                        class="rounded-full bg-white px-7 py-2.5 text-sm font-bold text-slate-900 shadow-md transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    Save Lesson
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 
@@ -407,15 +520,15 @@ else
             unitSelect.value = @selectedUnitId > 0 ? @selectedUnitId.ToString() : "";
         }
 
-        document.getElementById("lessonModalTitle").textContent = "Create Lesson";
+        document.getElementById("lessonModalTitle").textContent = "Lesson";
         lessonForm.querySelector('[name="Title"]').value = "";
         lessonForm.querySelector('[name="Content"]').value = "";
 
-        lessonModal.showModal();
+        lessonModal.classList.remove('hidden');
     }   
 
     function closeLessonModal() {
-        lessonModal.close();
+        lessonModal.classList.add('hidden');
     }
 
     document.querySelectorAll("[data-edit]").forEach(button => {
@@ -424,20 +537,20 @@ else
             const id = button.dataset.id;
             lessonForm.action = `${editBaseUrl}/${id}`;
 
-            document.getElementById("lessonModalTitle").textContent = "Edit Lesson";
+            document.getElementById("lessonModalTitle").textContent = "Lesson";
 
             lessonForm.querySelector('[name="UnitId"]').value = button.dataset.unitId;
             lessonForm.querySelector('[name="Title"]').value = button.dataset.title;
             lessonForm.querySelector('[name="Content"]').value = button.dataset.content;
 
             setLessonEditorContent(button.dataset.content);
-            lessonModal.showModal();
+            lessonModal.classList.remove('hidden');
         });
     });
 
     lessonModal.addEventListener("click", event => {
         if (event.target === lessonModal) {
-            lessonModal.close();
+            closeLessonModal();
         }
     });
 
@@ -448,14 +561,14 @@ else
     if (reopenModal) {
         if (modalIsEdit) {
             lessonForm.action = `${editBaseUrl}/${failedId}`;
-            document.getElementById("lessonModalTitle").textContent = "Edit Lesson";
+            document.getElementById("lessonModalTitle").textContent = "Lesson";
         } else {
             lessonForm.action = createUrl;
-            document.getElementById("lessonModalTitle").textContent = "Create Lesson";
+            document.getElementById("lessonModalTitle").textContent = "Lesson";
         }
 
         setLessonEditorContent(contentField.value);
-        lessonModal.showModal();
+        lessonModal.classList.remove('hidden');
     }
 
     const selectedUnitId = @selectedUnitId;

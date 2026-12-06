@@ -173,152 +173,166 @@
     </table>
 </div>
 
-<!-- Create and Edit Modal -->
-<dialog id="learningPathModal"
-        class="w-full max-w-2xl rounded-2xl border border-sky-500/30 bg-slate-900/95 text-white p-0 shadow-2xl backdrop-blur-xl backdrop:bg-slate-950/80">
+<!-- Custom Modal Overlay with Floating Graphics -->
+<div id="learningPathModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden">
+    
+    <!-- Modal Dialog Box Container -->
+    <div class="relative w-full max-w-2xl rounded-3xl border border-sky-300/60 bg-[#202325]/95 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65)] my-8">
 
-    <div class="flex items-center justify-between border-b border-sky-500/20 px-6 py-5 bg-slate-950/50">
-        <div>
-            <h2 id="modalTitle" class="text-xl font-bold text-white">Create Learning Path</h2>
-            <p id="modalDescription" class="text-sm text-slate-400">
-                Fill in the details to add a learning path.
-            </p>
-        </div>
+        <!-- Top-Left UFO Graphic -->
+        <img src="~/images/ufo-form.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -left-16 -top-14 z-30 w-36 select-none drop-shadow-[0_10px_25px_rgba(56,189,248,0.35)] sm:-left-20 sm:-top-16 sm:w-44" />
 
-        <button type="button"
-                onclick="closeLearningPathModal()"
-                class="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
-                aria-label="Close modal">
-            ✕
-        </button>
-    </div>
+        <!-- Bottom-Right Running Astronaut Graphic (Pushed further right so buttons remain clear) -->
+        <img src="~/images/astronaut-running.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -bottom-12 -right-16 z-30 w-32 select-none drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:-bottom-14 sm:-right-22 sm:w-40" />
 
-    <form id="learningPathForm"
-          action="@Url.Action("Save", "LearningPaths", new { area = "Admin" })"
-          method="post"
-          class="space-y-5 p-6">
-
-        @Html.AntiForgeryToken()
-
-        @Html.Hidden("Id", 0, new { id = "Id" })
-        @Html.Hidden("DisplayOrder", 1, new { id = "DisplayOrder" })
-
-        <!-- General validation errors -->
-        <div>
-            @Html.ValidationSummary(
-                true,
-                "",
-                new { @class = "rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" }
-            )
-
-            @Html.ValidationMessage("DisplayOrder", "", new { @class = error })
-        </div>
-
-        <div>
-            <label for="Title" class="block text-sm font-medium text-slate-300">
-                Title
-            </label>
-
-            @Html.TextBox(
-                "Title",
-                null,
-                new
-                {
-                    @class = input,
-                    id = "Title",
-                    type = "text",
-                    maxlength = "120",
-                    required = "required",
-                    placeholder = "e.g. Web development basics"
-                }
-            )
-
-            @Html.ValidationMessage("Title", "", new { @class = error })
-        </div>
-
-        <div class="grid gap-5 sm:grid-cols-2">
+        <!-- Modal Header -->
+        <div class="relative z-10 flex items-center justify-between border-b border-sky-500/20 px-8 py-6 bg-slate-950/40 rounded-t-3xl">
             <div>
-                <label for="Level" class="block text-sm font-medium text-slate-300">
-                    Level
-                </label>
-
-                @Html.DropDownList(
-                    "Level",
-                    new List<SelectListItem>
-                    {
-                        new SelectListItem { Text = "Beginner", Value = "Beginner" },
-                        new SelectListItem { Text = "Intermediate", Value = "Intermediate" },
-                        new SelectListItem { Text = "Advanced", Value = "Advanced" }
-                    },
-                    new { @class = input, id = "Level" }
-                )
-
-                @Html.ValidationMessage("Level", "", new { @class = error })
+                <h2 id="modalTitle" class="text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]">
+                    Add Learning Path
+                </h2>
+                <p id="modalDescription" class="mt-1 text-sm text-slate-300">
+                    Fill in the details to add a learning path.
+                </p>
             </div>
 
-            <div>
-                <label for="Status" class="block text-sm font-medium text-slate-300">
-                    Status
-                </label>
-
-                @Html.DropDownList(
-                    "Status",
-                    new List<SelectListItem>
-                    {
-                        new SelectListItem { Text = "Draft", Value = "Draft" },
-                        new SelectListItem { Text = "Published", Value = "Published" }
-                    },
-                    new { @class = input, id = "Status" }
-                )
-
-                @Html.ValidationMessage("Status", "", new { @class = error })
-            </div>
-        </div>
-
-        <div>
-            <label for="Description" class="block text-sm font-medium text-slate-300">
-                Description
-            </label>
-
-            @Html.TextArea(
-                "Description",
-                null,
-                5,
-                60,
-                new
-                {
-                    @class = input,
-                    id = "Description",
-                    maxlength = "2000",
-                    required = "required",
-                    placeholder = "What will learners get from this path?"
-                }
-            )
-
-            @Html.ValidationMessage("Description", "", new { @class = error })
-        </div>
-
-        <div class="flex justify-end gap-3 border-t border-slate-800 pt-5">
             <button type="button"
                     onclick="closeLearningPathModal()"
-                    class="rounded-xl border border-sky-500/30 bg-slate-800/40 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition-all">
-                Cancel
-            </button>
-
-            <button id="submitButton"
-                    type="submit"
-                    class="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all">
-                Create learning path
+                    class="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                    aria-label="Close modal">
+                ✕
             </button>
         </div>
-    </form>
-</dialog>
 
-<style>
-    #learningPathModal[open] {
-        margin: auto;
-    }
-</style>
+        <!-- Modal Form -->
+        <form id="learningPathForm"
+              action="@Url.Action("Save", "LearningPaths", new { area = "Admin" })"
+              method="post"
+              class="relative z-10 space-y-5 p-8 sm:p-10">
+
+            @Html.AntiForgeryToken()
+
+            @Html.Hidden("Id", 0, new { id = "Id" })
+            @Html.Hidden("DisplayOrder", 1, new { id = "DisplayOrder" })
+
+            <!-- General validation errors -->
+            <div>
+                @Html.ValidationSummary(
+                    true,
+                    "",
+                    new { @class = "rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" }
+                )
+
+                @Html.ValidationMessage("DisplayOrder", "", new { @class = error })
+            </div>
+
+            <div>
+                <label for="Title" class="block text-sm font-bold text-white">
+                    Path Name
+                </label>
+
+                @Html.TextBox(
+                    "Title",
+                    null,
+                    new
+                    {
+                        @class = input,
+                        id = "Title",
+                        type = "text",
+                        maxlength = "120",
+                        required = "required",
+                        placeholder = "e.g. Web development basics"
+                    }
+                )
+
+                @Html.ValidationMessage("Title", "", new { @class = error })
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label for="Level" class="block text-sm font-bold text-white">
+                        Difficulty
+                    </label>
+
+                    @Html.DropDownList(
+                        "Level",
+                        new List<SelectListItem>
+                        {
+                            new SelectListItem { Text = "Beginner", Value = "Beginner" },
+                            new SelectListItem { Text = "Intermediate", Value = "Intermediate" },
+                            new SelectListItem { Text = "Advanced", Value = "Advanced" }
+                        },
+                        new { @class = input, id = "Level" }
+                    )
+
+                    @Html.ValidationMessage("Level", "", new { @class = error })
+                </div>
+
+                <div>
+                    <label for="Status" class="block text-sm font-bold text-white">
+                        Status
+                    </label>
+
+                    @Html.DropDownList(
+                        "Status",
+                        new List<SelectListItem>
+                        {
+                            new SelectListItem { Text = "Draft", Value = "Draft" },
+                            new SelectListItem { Text = "Published", Value = "Published" }
+                        },
+                        new { @class = input, id = "Status" }
+                    )
+
+                    @Html.ValidationMessage("Status", "", new { @class = error })
+                </div>
+            </div>
+
+            <div>
+                <label for="Description" class="block text-sm font-bold text-white">
+                    Path Description
+                </label>
+
+                @Html.TextArea(
+                    "Description",
+                    null,
+                    4,
+                    60,
+                    new
+                    {
+                        @class = input,
+                        id = "Description",
+                        maxlength = "2000",
+                        required = "required",
+                        placeholder = "What will learners get from this path?"
+                    }
+                )
+
+                @Html.ValidationMessage("Description", "", new { @class = error })
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-4 border-t border-slate-800 pt-5">
+                <a id="cancelButton"
+                   href="javascript:void(0)"
+                   onclick="closeLearningPathModal()"
+                   class="rounded-full bg-[#6c92b0] px-8 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#5b809d]">
+                    Cancel
+                </a>
+
+                <button id="submitButton"
+                        type="submit"
+                        class="rounded-full bg-white px-7 py-2.5 text-sm font-bold text-slate-900 shadow-md transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    Create Path
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <script>
     const learningPathModal = document.getElementById('learningPathModal');
@@ -349,15 +363,15 @@
         document.getElementById('Level').value = 'Beginner';
         document.getElementById('Status').value = 'Draft';
 
-        document.getElementById('modalTitle').textContent = 'Create Learning Path';
+        document.getElementById('modalTitle').textContent = 'Add Learning Path';
         document.getElementById('modalDescription').textContent = 'Fill in the details to add a learning path.';
-        document.getElementById('submitButton').textContent = 'Create learning path';
+        document.getElementById('submitButton').textContent = 'Create Path';
 
-        learningPathModal.showModal();
+        learningPathModal.classList.remove('hidden');
     }
 
     function closeLearningPathModal() {
-        learningPathModal.close();
+        learningPathModal.classList.add('hidden');
     }
 
     // Open the modal with the selected learning path's information for editing.
@@ -374,17 +388,17 @@
             document.getElementById('DisplayOrder').value = this.dataset.displayOrder || '1';
 
             document.getElementById('modalTitle').textContent = 'Edit Learning Path';
-            document.getElementById('modalDescription').textContent = 'Update the details of this learning path.';
-            document.getElementById('submitButton').textContent = 'Save changes';
+            document.getElementById('modalDescription').textContent = 'Update the details and save your changes.';
+            document.getElementById('submitButton').textContent = 'Save Changes';
 
-            learningPathModal.showModal();
+            learningPathModal.classList.remove('hidden');
         });
     });
 
-    // Close the modal when the user clicks its backdrop.
+    // Close the modal when the user clicks the dark backdrop outside.
     learningPathModal.addEventListener('click', function (event) {
         if (event.target === learningPathModal) {
-            learningPathModal.close();
+            closeLearningPathModal();
         }
     });
 
@@ -395,10 +409,10 @@
     if (reopenModal) {
         if (modalIsEdit) {
             document.getElementById('modalTitle').textContent = 'Edit Learning Path';
-            document.getElementById('modalDescription').textContent = 'Update the details of this learning path.';
-            document.getElementById('submitButton').textContent = 'Save changes';
+            document.getElementById('modalDescription').textContent = 'Update the details and save your changes.';
+            document.getElementById('submitButton').textContent = 'Save Changes';
         }
-        learningPathModal.showModal();
+        learningPathModal.classList.remove('hidden');
     }
 
     document.querySelectorAll('[data-navigation-url]').forEach(row => {

@@ -1,5 +1,7 @@
 ﻿@model IEnumerable<Code123.Models.UnitModel>
 
+@using Microsoft.AspNetCore.Mvc.Rendering
+
 @{
     ViewData["Title"] = "Units";
     ViewData["Active"] = "units";
@@ -23,6 +25,10 @@
 
     string? selectedLearningPathTitle =
         ViewBag.SelectedLearningPathTitle as string;
+
+    var input = "mt-2 block w-full rounded-2xl border border-sky-500/20 bg-slate-900/80 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400 shadow-inner";
+    var label = "block text-sm font-bold text-white mb-1";
+    var error = "mt-1.5 block text-xs font-medium text-rose-400";
 }
 
 <!-- Page Header & Action Bar -->
@@ -74,7 +80,6 @@ else
 {
     @foreach (var group in groups)
     {
-        // Generate badge initials & styling for the group header badge
         string lpTitle = group.Key.LearningPathTitle;
         string iconLetter = !string.IsNullOrEmpty(lpTitle) ? lpTitle.Substring(0, 1).ToUpper() : "C";
         string avatarBg = lpTitle?.Contains("Python") == true ? "bg-purple-500/30 border-purple-400/40 text-purple-300" :
@@ -176,69 +181,109 @@ else
     }
 }
 
-<!-- Create and Edit Modal -->
-<dialog id="unitModal"
-        class="w-full max-w-2xl rounded-2xl border border-sky-500/30 bg-slate-900/95 text-white p-0 shadow-2xl backdrop-blur-xl backdrop:bg-slate-950/80">
+<!-- Custom Modal Overlay with Floating Graphics -->
+<div id="unitModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden">
+    
+    <!-- Modal Dialog Box Container -->
+    <div class="relative w-full max-w-2xl rounded-3xl border border-sky-300/60 bg-[#202325]/95 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65)] my-8">
 
-    <div class="flex items-center justify-between border-b border-sky-500/20 px-6 py-5 bg-slate-950/50">
-        <div>
-            <h2 id="modalTitle" class="text-xl font-bold text-white">
-                Create Unit
-            </h2>
-            <p id="modalDescription" class="text-sm text-slate-400">
-                Add a new unit to a learning path.
-            </p>
-        </div>
+        <!-- Top-Left UFO Graphic -->
+        <img src="~/images/ufo-form.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -left-16 -top-14 z-30 w-36 select-none drop-shadow-[0_10px_25px_rgba(56,189,248,0.35)] sm:-left-20 sm:-top-16 sm:w-44" />
 
-        <button type="button"
-                onclick="closeUnitModal()"
-                class="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
-                aria-label="Close modal">
-            ✕
-        </button>
-    </div>
+        <!-- Bottom-Right Running Astronaut Graphic -->
+        <img src="~/images/astronaut-running.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -bottom-12 -right-16 z-30 w-32 select-none drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:-bottom-14 sm:-right-22 sm:w-40" />
 
-    <form id="unitForm"
-          action="@Url.Action("Create", "Units", new { area = "Admin" })"
-          method="post"
-          class="space-y-5 p-6">
+        <!-- Modal Header -->
+        <div class="relative z-10 flex items-center justify-between border-b border-sky-500/20 px-8 py-6 bg-slate-950/40 rounded-t-3xl">
+            <div>
+                <h2 id="modalTitle" class="text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]">
+                    Add Unit
+                </h2>
+                <p id="modalDescription" class="mt-1 text-sm text-slate-300">
+                    Fill in the details to add a unit to the learning path.
+                </p>
+            </div>
 
-        @Html.AntiForgeryToken()
-
-        <div asp-validation-summary="ModelOnly"
-             class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
-        </div>
-
-        <partial name="~/Views/Admin/Units/_FormFields.cshtml"
-                 model="@(new Code123.Models.UnitModel())" />
-
-        <div class="flex justify-end gap-3 border-t border-slate-800 pt-5">
             <button type="button"
                     onclick="closeUnitModal()"
-                    class="rounded-xl border border-sky-500/30 bg-slate-800/40 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition-all">
-                Cancel
-            </button>
-
-            <button id="submitButton"
-                    type="submit"
-                    class="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all">
-                Create Unit
+                    class="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                    aria-label="Close modal">
+                ✕
             </button>
         </div>
-    </form>
-</dialog>
 
-<style>
-    #unitModal[open] {
-        margin: auto;
-    }
-</style>
+        <!-- Modal Form -->
+        <form id="unitForm"
+              action="@Url.Action("Create", "Units", new { area = "Admin" })"
+              method="post"
+              class="relative z-10 space-y-5 p-8 sm:p-10">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="FirstOrDefault()!.Id" id="Id" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
+            </div>
+
+            <!-- Form Fields -->
+            <div class="space-y-5">
+                <div>
+                    <label asp-for="@(new Code123.Models.UnitModel().LearningPathId)" class="@label">Learning Path</label>
+                    <select id="LearningPathId" name="LearningPathId"
+                            asp-items="ViewBag.LearningPathId"
+                            class="@input">
+                        <option value="" class="bg-slate-900 text-white">Select a learning path</option>
+                    </select>
+                    <span asp-validation-for="@(new Code123.Models.UnitModel().LearningPathId)" class="@error"></span>
+                </div>
+
+                <div>
+                    <label asp-for="@(new Code123.Models.UnitModel().Title)" class="@label">Unit Title</label>
+                    <input id="Title" name="Title"
+                           maxlength="100"
+                           placeholder="e.g. Introduction to Java"
+                           class="@input" />
+                    <span asp-validation-for="@(new Code123.Models.UnitModel().Title)" class="@error"></span>
+                </div>
+
+                <div>
+                    <label asp-for="@(new Code123.Models.UnitModel().OrderIndex)" class="@label">Sequence Order</label>
+                    <input id="OrderIndex" name="OrderIndex"
+                           type="number"
+                           min="1"
+                           class="@input" />
+                    <span asp-validation-for="@(new Code123.Models.UnitModel().OrderIndex)" class="@error"></span>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-end gap-4 border-t border-slate-800 pt-5 mt-4">
+                <a href="javascript:void(0)"
+                   onclick="closeUnitModal()"
+                   class="rounded-full bg-[#6c92b0] px-8 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#5b809d]">
+                    Cancel
+                </a>
+
+                <button id="submitButton"
+                        type="submit"
+                        class="rounded-full bg-white px-7 py-2.5 text-sm font-bold text-slate-900 shadow-md transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    Create Unit
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <script>
     const unitModal = document.getElementById('unitModal');
     const unitForm = document.getElementById('unitForm');
 
-    // Generate URLs through MVC.
     const createUrl = '@Url.Action("Create", "Units", new { area = "Admin" })';
     const editBaseUrl = '@Url.Action("Edit", "Units", new { area = "Admin" })';
 
@@ -250,7 +295,6 @@ else
         });
 
         const summary = unitForm.querySelector('[data-valmsg-summary="true"]');
-
         if (summary) {
             summary.innerHTML = '';
             summary.classList.remove('validation-summary-errors');
@@ -264,10 +308,7 @@ else
 
         unitForm.action = createUrl;
 
-        // Get the Learning Path currently being viewed.
         const selectedLearningPathId = @selectedLearningPathId;
-
-        // Automatically select it when creating a Unit.
         const lpSelect = document.getElementById('LearningPathId');
         if (lpSelect) {
             lpSelect.value = selectedLearningPathId > 0 ? selectedLearningPathId.toString() : '';
@@ -279,18 +320,17 @@ else
         const orderInput = document.getElementById('OrderIndex');
         if (orderInput) orderInput.value = '1';
 
-        document.getElementById('modalTitle').textContent = 'Create Unit';
-        document.getElementById('modalDescription').textContent = 'Add a new unit to a learning path.';
+        document.getElementById('modalTitle').textContent = 'Add Unit';
+        document.getElementById('modalDescription').textContent = 'Fill in the details to add a unit to the learning path.';
         document.getElementById('submitButton').textContent = 'Create Unit';
 
-        unitModal.showModal();
+        unitModal.classList.remove('hidden');
     }
 
     function closeUnitModal() {
-        unitModal.close();
+        unitModal.classList.add('hidden');
     }
 
-    // Open the modal for editing.
     document.querySelectorAll('[data-edit]').forEach(button => {
         button.addEventListener('click', function (e) {
             e.stopPropagation();
@@ -298,6 +338,9 @@ else
 
             const id = this.dataset.id;
             unitForm.action = `${editBaseUrl}/${id}`;
+
+            const idInput = document.getElementById('Id');
+            if (idInput) idInput.value = id;
 
             const lpSelect = document.getElementById('LearningPathId');
             if (lpSelect) lpSelect.value = this.dataset.learningPathId;
@@ -309,21 +352,19 @@ else
             if (orderInput) orderInput.value = this.dataset.order;
 
             document.getElementById('modalTitle').textContent = 'Edit Unit';
-            document.getElementById('modalDescription').textContent = 'Update the unit information.';
+            document.getElementById('modalDescription').textContent = 'Update the details and save your changes.';
             document.getElementById('submitButton').textContent = 'Save Changes';
 
-            unitModal.showModal();
+            unitModal.classList.remove('hidden');
         });
     });
 
-    // Close the modal when clicking outside it.
     unitModal.addEventListener('click', function (event) {
         if (event.target === unitModal) {
-            unitModal.close();
+            closeUnitModal();
         }
     });
 
-    // Automatically reopen the modal after failed validation.
     const reopenModal = @(reopenModal ? "true" : "false");
     const modalIsEdit = @(modalIsEdit ? "true" : "false");
     const failedId = @failedId;
@@ -332,43 +373,33 @@ else
         if (modalIsEdit) {
             unitForm.action = `${editBaseUrl}/${failedId}`;
             document.getElementById('modalTitle').textContent = 'Edit Unit';
-            document.getElementById('modalDescription').textContent = 'Update the unit information.';
+            document.getElementById('modalDescription').textContent = 'Update the details and save your changes.';
             document.getElementById('submitButton').textContent = 'Save Changes';
         } else {
             unitForm.action = createUrl;
-            document.getElementById('modalTitle').textContent = 'Create Unit';
-            document.getElementById('modalDescription').textContent = 'Add a new unit to a learning path.';
+            document.getElementById('modalTitle').textContent = 'Add Unit';
+            document.getElementById('modalDescription').textContent = 'Fill in the details to add a unit to the learning path.';
             document.getElementById('submitButton').textContent = 'Create Unit';
         }
 
-        unitModal.showModal();
+        unitModal.classList.remove('hidden');
     }
 
-    // Automatically scroll to the selected Learning Path.
     const selectedLearningPathId = @selectedLearningPathId;
-
     if (selectedLearningPathId > 0) {
-        const targetSection = document.getElementById(
-            `learning-path-${selectedLearningPathId}`
-        );
-
+        const targetSection = document.getElementById(`learning-path-${selectedLearningPathId}`);
         if (targetSection) {
             setTimeout(() => {
-                targetSection.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
+                targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 100);
         }
     }
 
-    // Navigate when a Unit row is clicked.
     document.querySelectorAll('[data-navigation-url]').forEach(row => {
         row.addEventListener('click', event => {
             if (event.target.closest('button, a, input, select, textarea')) {
                 return;
             }
-
             window.location.href = row.dataset.navigationUrl;
         });
     });
