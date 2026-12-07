@@ -1,5 +1,4 @@
-﻿
-@model Code123.Models.StudentLessonStudyViewModel
+﻿@model Code123.Models.StudentLessonStudyViewModel
 
 <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
       rel="stylesheet" />
@@ -391,65 +390,22 @@
 
             } else {
 
-                // For content without headings, divide it into smaller groups.
-                const labels = [
-                    "Introduction",
-                    "Understanding the Concept",
-                    "Learning Example",
-                    "Key Takeaways"
-                ];
-
-                const batchSize = 3;
-
-                for (let i = 0; i < nodes.length; i += batchSize) {
-
-                    const sectionNumber = Math.floor(i / batchSize);
-
-                    sections.push({
-                        title: labels[sectionNumber] || "Continue Learning",
-                        nodes: nodes.slice(i, i + batchSize)
-                    });
-                }
+                // Keep content without headings together on one page.
+                sections.push({
+                    title: "Lesson Content",
+                    nodes: nodes
+                });
             }
 
             return sections;
         }
 
-        // Further divide long sections into manageable steps.
+        // Create exactly one learning step for each heading section.
         function buildSteps(sections) {
-
-            const steps = [];
-            const maxBlocksPerStep = 4;
-
-            sections.forEach(section => {
-
-                if (section.nodes.length === 0) {
-                    steps.push({
-                        title: section.title,
-                        nodes: []
-                    });
-
-                    return;
-                }
-
-                for (let i = 0; i < section.nodes.length; i += maxBlocksPerStep) {
-
-                    const continued = i > 0;
-
-                    steps.push({
-                        title: continued
-                            ? `${section.title} (Continued)`
-                            : section.title,
-
-                        nodes: section.nodes.slice(
-                            i,
-                            i + maxBlocksPerStep
-                        )
-                    });
-                }
-            });
-
-            return steps;
+            return sections.map(section => ({
+                title: section.title,
+                nodes: section.nodes
+            }));
         }
 
         let sections = buildSections(sourceNodes);
@@ -600,8 +556,8 @@
     .coding-step-content.ql-editor {
         height: auto;
         min-height: 0;
-        max-height: 48vh;
-        overflow-y: auto;
+        max-height: none;
+        overflow-y: visible;
         overflow-x: hidden;
         padding: 0;
         color: #cbd5e1;
@@ -724,7 +680,7 @@
 
     @@media (max-width: 640px) {
         .coding-step-content.ql-editor {
-            max-height: 42vh;
+            max-height: none;
             font-size: 0.9rem;
             line-height: 1.8;
         }

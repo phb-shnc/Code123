@@ -107,7 +107,7 @@
             top: 0;
             left: 0;
             right: 0;
-            z-index: 60;
+            z-index: 40;
         }
 
         @@media (max-width: 767px) {
@@ -124,14 +124,82 @@
 </head>
 <body class="min-h-screen admin-body font-sans antialiased">
 
-    <!-- Mobile Header Toggle -->
-    <header class="admin-mobile-header flex items-center justify-between border-b border-sky-500/20 bg-slate-900/90 px-4 py-3 backdrop-blur-md md:hidden">
-        <span class="font-semibold text-white">Code123 Admin</span>
-        <button type="button" id="navToggle" aria-label="Toggle navigation" aria-controls="sidebar"
-                class="rounded-md p-2 text-slate-300 hover:bg-slate-800 focus:outline-none">
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" /></svg>
+<!-- Mobile Header -->
+<header class="admin-mobile-header flex items-center justify-between border-b border-sky-500/20 bg-slate-900/90 px-4 py-3 backdrop-blur-md md:hidden">
+
+    <!-- Logo -->
+    <div class="flex items-center">
+        <img src="~/images/codequest-stacked-logo.png"
+             alt="CodeQuest"
+             class="h-9 w-auto" />
+    </div>
+
+    <!-- Mobile Header Controls -->
+    <div class="flex items-center gap-2">
+
+        <!-- Profile Popup -->
+        <button type="button"
+                id="mobileProfilePopupTrigger"
+                title="View Profile"
+                aria-label="View Profile"
+                aria-haspopup="dialog"
+                aria-controls="profilePopup"
+                class="flex h-9 w-9 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
+
+            <svg class="h-5 w-5"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
         </button>
-    </header>
+
+        <!-- Logout -->
+        <form asp-area=""
+              asp-controller="Auth"
+              asp-action="Logout"
+              method="post"
+              class="inline-flex">
+
+            <button type="submit"
+                    aria-label="Log out"
+                    class="flex h-9 w-9 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+
+                <svg class="h-5 w-5"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="2.5">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                </svg>
+            </button>
+        </form>
+
+        <!-- Navigation Toggle -->
+        <button type="button"
+                id="navToggle"
+                aria-label="Toggle navigation"
+                aria-controls="sidebar"
+                class="rounded-md p-2 text-slate-300 hover:bg-slate-800 focus:outline-none">
+
+            <svg class="h-6 w-6"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="1.5">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            </svg>
+        </button>
+
+    </div>
+</header>
 
     <!-- Sidebar -->
     <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col admin-sidebar transition-transform md:translate-x-0 md:z-20">
@@ -191,11 +259,14 @@
                 <!-- Profile and Logout -->
                 <div class="ml-auto flex items-center gap-4">
 
-                    <!-- Clickable Profile -->
-                    <a href="/Student/Profile/Index"
-                       title="View My Profile"
-                       aria-label="View My Profile"
-                       class="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
+                    <!-- Profile Popup Button -->
+                    <button type="button"
+                            id="profilePopupTrigger"
+                            title="View Profile"
+                            aria-label="View Profile"
+                            aria-haspopup="dialog"
+                            aria-controls="profilePopup"
+                            class="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
 
                         <svg class="h-5 w-5"
                              fill="none"
@@ -206,7 +277,7 @@
                                   stroke-linejoin="round"
                                   d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
-                    </a>
+                    </button>
 
                     <!-- Logout -->
                     <form asp-area=""
@@ -244,6 +315,110 @@
         </div>
     </main>
 
+    <!-- Profile Popup -->
+    <div id="profilePopup"
+         class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="profilePopupTitle">
+
+        <div class="w-full max-w-md overflow-hidden rounded-2xl border border-sky-400/20 bg-slate-900 shadow-2xl shadow-black/50">
+
+            <!-- Popup Header -->
+            <div class="flex items-center justify-between border-b border-slate-700 px-6 py-5">
+
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                        Account Information
+                    </p>
+
+                    <h2 id="profilePopupTitle"
+                        class="mt-1 text-xl font-bold text-white">
+                        My Profile
+                    </h2>
+                </div>
+
+                <button type="button"
+                        id="closeProfilePopup"
+                        aria-label="Close profile popup"
+                        class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
+
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Profile Information -->
+            <div class="space-y-5 p-6">
+
+                <div class="flex items-center gap-4">
+
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-sky-400/30 bg-sky-500/20 text-sky-300">
+
+                        <svg class="h-7 w-7"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.7">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+
+                    <div class="min-w-0">
+                        <h3 id="profileName"
+                            class="truncate text-lg font-bold text-white">
+                            Loading...
+                        </h3>
+
+                        <p id="profileUsername"
+                           class="truncate text-sm text-sky-400">
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-4 rounded-xl border border-slate-700 bg-slate-950/50 p-4">
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Email Address
+                        </p>
+
+                        <p id="profileEmail"
+                           class="mt-1 break-all text-sm text-slate-200">
+                            Loading...
+                        </p>
+                    </div>
+
+                    <div class="border-t border-slate-700 pt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Member Since
+                        </p>
+
+                        <p id="profileMemberSince"
+                           class="mt-1 text-sm text-slate-200">
+                            Loading...
+                        </p>
+                    </div>
+                </div>
+
+                <p id="profileError"
+                   class="hidden text-sm text-red-400"
+                   role="alert">
+                    Unable to load profile information. Please try again.
+                </p>
+            </div>
+        </div>
+    </div>
+
     <partial name="~/Views/Admin/Shared/_DeleteModal.cshtml" />
 
     <script>
@@ -251,6 +426,80 @@
             document.getElementById('sidebar').classList.toggle('-translate-x-full');
         });
     </script>
+
+        <script>
+            (() => {
+                const triggers = [
+                document.getElementById("profilePopupTrigger"),
+                document.getElementById("mobileProfilePopupTrigger")
+            ].filter(Boolean);
+
+            const popup = document.getElementById("profilePopup");
+            const closeButton = document.getElementById("closeProfilePopup");
+
+            if (triggers.length === 0 || !popup || !closeButton) {
+                return;
+            }
+
+            const profileUrl = '@(Url.Action("Details", "Profile", new { area = "Student" }))';
+                async function openProfilePopup() {
+                    popup.classList.remove("hidden");
+                    popup.classList.add("flex");
+
+                    document.getElementById("profileName").textContent = "Loading...";
+                    document.getElementById("profileUsername").textContent = "";
+                    document.getElementById("profileEmail").textContent = "Loading...";
+                    document.getElementById("profileMemberSince").textContent = "";
+                    document.getElementById("profileError").classList.add("hidden");
+
+                    try {
+                        const response = await fetch(profileUrl, {
+                            method: "GET",
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        });
+
+                        if (!response.ok) {
+                            throw new Error("Profile request failed.");
+                        }
+
+                        const data = await response.json();
+
+                        document.getElementById("profileName").textContent = data.name;
+                        document.getElementById("profileUsername").textContent = "@@" + data.username;                    document.getElementById("profileEmail").textContent = data.email;
+                        document.getElementById("profileMemberSince").textContent = data.memberSince;
+
+                    } catch (error) {
+                        document.getElementById("profileError").classList.remove("hidden");
+                        document.getElementById("profileName").textContent = "Profile unavailable";
+                        document.getElementById("profileEmail").textContent = "";
+                    }
+                }
+
+                function closeProfilePopup() {
+                    popup.classList.add("hidden");
+                    popup.classList.remove("flex");
+                }
+
+                triggers.forEach(trigger => {
+                    trigger.addEventListener("click", openProfilePopup);
+                });            
+                closeButton.addEventListener("click", closeProfilePopup);
+
+                popup.addEventListener("click", function (event) {
+                    if (event.target === popup) {
+                        closeProfilePopup();
+                    }
+                });
+
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape" && !popup.classList.contains("hidden")) {
+                        closeProfilePopup();
+                    }
+                });
+            })();
+        </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
