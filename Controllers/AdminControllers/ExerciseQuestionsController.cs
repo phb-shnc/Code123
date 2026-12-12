@@ -1,4 +1,5 @@
-﻿using Code123.Controllers;
+﻿
+using Code123.Controllers;
 using Code123.Data;
 using Code123.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -38,27 +39,127 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
     protected override async Task PopulateLookupsAsync(
         ExerciseQuestionModel model)
     {
-        var lessons = await Context.Lessons
+        int? selectedLearningPathId = null;
+        int? selectedUnitId = null;
+
+        // Find the Learning Path and Unit of the selected Lesson.
+        if (model.LessonId > 0)
+        {
+            var selectedLesson = await Context.Lessons
+                .AsNoTracking()
+                .Where(l => l.Id == model.LessonId)
+                .Select(l => new
+                {
+                    l.UnitId,
+                    LearningPathId = l.UnitsModel != null
+                        ? l.UnitsModel.LearningPathId
+                        : (int?)null
+                })
+                .FirstOrDefaultAsync();
+
+            if (selectedLesson != null)
+            {
+                selectedUnitId = selectedLesson.UnitId;
+                selectedLearningPathId = selectedLesson.LearningPathId;
+            }
+        }
+
+        // Load all Learning Paths.
+        var learningPaths = await Context.LearningPaths
             .AsNoTracking()
-            .Include(l => l.UnitsModel)
-                .ThenInclude(u => u!.LearningPathsModel)
-            .OrderBy(l => l.UnitsModel!.LearningPathId)
-            .ThenBy(l => l.UnitId)
-            .ThenBy(l => l.Id)
+            .OrderBy(p => p.Title)
             .ToListAsync();
 
-        var lessonOptions = lessons.Select(lesson => new SelectListItem
+        // Load Units only when a Learning Path is selected.
+        var units = new List<UnitModel>();
+
+        if (selectedLearningPathId.HasValue)
         {
-            Value = lesson.Id.ToString(),
-            Text = $"{lesson.UnitsModel?.LearningPathsModel?.Title ?? "Unknown"} / " +
-                   $"{lesson.UnitsModel?.Title ?? "Unknown"} / {lesson.Title}"
-        }).ToList();
+            units = await Context.Units
+                .AsNoTracking()
+                .Where(u => u.LearningPathId == selectedLearningPathId.Value)
+                .OrderBy(u => u.Id)
+                .ToListAsync();
+        }
+
+        // Load Lessons only when a Unit is selected.
+        var lessons = new List<LessonModel>();
+
+        if (selectedUnitId.HasValue)
+        {
+            lessons = await Context.Lessons
+                .AsNoTracking()
+                .Where(l => l.UnitId == selectedUnitId.Value)
+                .OrderBy(l => l.Id)
+                .ToListAsync();
+        }
+
+        // Supply the dropdown options to the form.
+        ViewData["LearningPathId"] = new SelectList(
+            learningPaths,
+            nameof(LearningPathModel.Id),
+            nameof(LearningPathModel.Title),
+            selectedLearningPathId);
+
+        ViewData["UnitId"] = new SelectList(
+            units,
+            nameof(UnitModel.Id),
+            nameof(UnitModel.Title),
+            selectedUnitId);
 
         ViewData["LessonId"] = new SelectList(
-            lessonOptions,
-            "Value",
-            "Text",
-            model.LessonId);
+            lessons,
+            nameof(LessonModel.Id),
+            nameof(LessonModel.Title),
+            model.LessonId > 0 ? model.LessonId : null);
+    }
+
+    // Retrieve Units belonging to a selected Learning Path.
+    [HttpGet]
+    public async Task<IActionResult> GetUnitsByLearningPath(
+        int learningPathId)
+    {
+        if (learningPathId <= 0)
+        {
+            return BadRequest();
+        }
+
+        var units = await Context.Units
+            .AsNoTracking()
+            .Where(u => u.LearningPathId == learningPathId)
+            .OrderBy(u => u.Id)
+            .Select(u => new
+            {
+                id = u.Id,
+                title = u.Title
+            })
+            .ToListAsync();
+
+        return Json(units);
+    }
+
+    // Retrieve Lessons belonging to a selected Unit.
+    [HttpGet]
+    public async Task<IActionResult> GetLessonsByUnit(
+        int unitId)
+    {
+        if (unitId <= 0)
+        {
+            return BadRequest();
+        }
+
+        var lessons = await Context.Lessons
+            .AsNoTracking()
+            .Where(l => l.UnitId == unitId)
+            .OrderBy(l => l.Id)
+            .Select(l => new
+            {
+                id = l.Id,
+                title = l.Title
+            })
+            .ToListAsync();
+
+        return Json(lessons);
     }
 
     protected override async Task ValidateAsync(
@@ -100,18 +201,26 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
     [HttpGet]
     public override async Task<IActionResult> Index()
     {
-        await PopulateLookupsAsync(new ExerciseQuestionModel());
+        int selectedLessonId = 0;
 
-        if (int.TryParse(
-            Request.Query["lessonId"],
-            out int lessonId) &&
-            lessonId > 0)
+        if (int.TryParse(Request.Query["lessonId"], out int lessonId)
+            && lessonId > 0)
+        {
+            selectedLessonId = lessonId;
+        }
+
+        await PopulateLookupsAsync(new ExerciseQuestionModel
+        {
+            LessonId = selectedLessonId
+        });
+
+        if (selectedLessonId > 0)
         {
             var selectedLesson = await Context.Lessons
                 .AsNoTracking()
                 .Include(l => l.UnitsModel)
                     .ThenInclude(u => u!.LearningPathsModel)
-                .Where(l => l.Id == lessonId)
+                .Where(l => l.Id == selectedLessonId)
                 .Select(l => new
                 {
                     l.Id,
@@ -140,4 +249,3 @@ public class ExerciseQuestionsController(ApplicationDbContext context)
         return await base.Index();
     }
 }
-

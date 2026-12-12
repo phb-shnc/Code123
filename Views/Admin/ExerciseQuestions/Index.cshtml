@@ -265,6 +265,8 @@ else
                                                                 data-edit
                                                                 data-id="@question.Id"
                                                                 data-lesson-id="@question.LessonId"
+                                                                data-learning-path-id="@(question.LessonsModel?.UnitsModel?.LearningPathId ?? 0)"
+                                                                data-unit-id="@(question.LessonsModel?.UnitId ?? 0)"
                                                                 data-question-type="@question.QuestionType"
                                                                 data-question="@question.QuestionText"
                                                                 data-options="@question.Options"
@@ -355,15 +357,46 @@ else
 
             <div class="space-y-4">
 
+                <!-- Learning Path -->
+                <div>
+                    <label for="learningPathInput" class="@label">Learning Path</label>
+                    <select id="learningPathInput"
+                        asp-items="ViewBag.LearningPathId"
+                        data-units-url="@Url.Action("GetUnitsByLearningPath", "ExerciseQuestions", new { area = "Admin" })"
+                        class="@input"
+                        disabled="@(selectedLessonId > 0 ? "disabled" : null)">
+                        <option value="" class="bg-slate-900">Select a learning path</option>
+                    </select>
+                </div>
+
+                <!-- Unit -->
+                <div>
+                    <label for="unitInput" class="@label">Unit</label>
+                    <select id="unitInput"
+                            asp-items="ViewBag.UnitId"
+                            data-lessons-url="@Url.Action("GetLessonsByUnit", "ExerciseQuestions", new { area = "Admin" })"
+                            class="@input"
+                            disabled>
+                        <option value="" class="bg-slate-900">Select a unit</option>
+                    </select>
+                </div>
+
                 <!-- Lesson -->
                 <div>
                     <label asp-for="@(new Code123.Models.ExerciseQuestionModel().LessonId)" class="@label">Lesson</label>
-                    <select asp-for="@(new Code123.Models.ExerciseQuestionModel().LessonId)" name="LessonId"
+                    <select asp-for="@(new Code123.Models.ExerciseQuestionModel().LessonId)"
+                            name="LessonId"
+                            id="lessonInput"
                             asp-items="ViewBag.LessonId"
-                            class="@input">
+                            class="@input"
+                            disabled>
                         <option value="" class="bg-slate-900">Select a lesson</option>
                     </select>
                     <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().LessonId)" class="@error"></span>
+                    @if (selectedLessonId > 0)
+                    {
+                        <input type="hidden" name="LessonId" value="@selectedLessonId" />
+                    }
                 </div>
 
                 <!-- Question Type -->
@@ -538,6 +571,130 @@ else
     const questionModal = document.getElementById("questionModal");
     const questionForm = document.getElementById("questionForm");
 
+    // Learning Path, Unit, and Lesson dropdowns
+    const learningPathSelect = document.getElementById("learningPathInput");
+    const unitSelect = document.getElementById("unitInput");
+    const lessonSelect = document.getElementById("lessonInput");
+
+    const unitsEndpoint = learningPathSelect.dataset.unitsUrl;
+    const lessonsEndpoint = unitSelect.dataset.lessonsUrl;
+    // Determine whether this is the View All page or a specific lesson page.
+    const isSpecificLessonPage = @(selectedLessonId > 0 ? "true" : "false");
+
+    // Keep the dropdown selections originally rendered by the server.
+    const initialLearningPathId = learningPathSelect.value;
+    const initialUnitId = unitSelect.value;
+    const initialLessonId = "@(selectedLessonId > 0 ? selectedLessonId.ToString() : "")" || lessonSelect.value;
+    // Reset a dropdown and display its placeholder
+    function resetDropdown(dropdown, placeholder) {
+        dropdown.innerHTML = "";
+
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = placeholder;
+
+        dropdown.appendChild(option);
+    }
+
+    // Load Units belonging to the selected Learning Path
+    async function loadUnits(learningPathId, selectedUnitId = "") {
+        resetDropdown(unitSelect, "Select a unit");
+        resetDropdown(lessonSelect, "Select a lesson");
+
+        unitSelect.disabled = true;
+        lessonSelect.disabled = true;
+
+        if (!learningPathId) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `${unitsEndpoint}?learningPathId=${encodeURIComponent(learningPathId)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load units.");
+            }
+
+            const units = await response.json();
+
+            units.forEach(unit => {
+                const option = document.createElement("option");
+                option.value = unit.id;
+                option.textContent = unit.title;
+
+                unitSelect.appendChild(option);
+            });
+
+            if (selectedUnitId) {
+                unitSelect.value = String(selectedUnitId);
+            }
+
+            unitSelect.disabled = isSpecificLessonPage || unitSelect.options.length <= 1;
+        } catch (error) {
+            console.error("Error loading units:", error);
+        }
+    }
+
+    // Load Lessons belonging to the selected Unit
+    async function loadLessons(unitId, selectedLessonId = "") {
+        resetDropdown(lessonSelect, "Select a lesson");
+        lessonSelect.disabled = true;
+
+        if (!unitId) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `${lessonsEndpoint}?unitId=${encodeURIComponent(unitId)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load lessons.");
+            }
+
+            const lessons = await response.json();
+
+            lessons.forEach(lesson => {
+                const option = document.createElement("option");
+                option.value = lesson.id;
+                option.textContent = lesson.title;
+
+                lessonSelect.appendChild(option);
+            });
+
+            if (selectedLessonId) {
+                lessonSelect.value = String(selectedLessonId);
+            }
+
+            lessonSelect.disabled = isSpecificLessonPage || lessonSelect.options.length <= 1;        } catch (error) {
+            console.error("Error loading lessons:", error);
+        }
+    }
+
+    // Select the complete Learning Path > Unit > Lesson hierarchy
+    async function setLessonDropdowns(learningPathId, unitId, lessonId) {
+        learningPathSelect.value = String(learningPathId || "");
+
+        await loadUnits(learningPathSelect.value, unitId);
+
+        if (unitSelect.value) {
+            await loadLessons(unitSelect.value, lessonId);
+        }
+    }
+
+    // When the Learning Path changes, reset Unit and Lesson
+    learningPathSelect.addEventListener("change", async function () {
+        await loadUnits(this.value);
+    });
+
+    // When the Unit changes, reset and load its Lessons
+    unitSelect.addEventListener("change", async function () {
+        await loadLessons(this.value);
+    });
+
     const createUrl = '@Url.Action("Create", "ExerciseQuestions", new { area = "Admin" })';
     const editBaseUrl = '@Url.Action("Edit", "ExerciseQuestions", new { area = "Admin" })';
 
@@ -658,15 +815,17 @@ else
 
     optionsInput.addEventListener("input", updateOptions);
 
-    function openCreateModal() {
+    async function openCreateModal() {
         clearValidationMessages();
         questionForm.action = createUrl;
         questionForm.reset();
 
-        const lessonSelect = questionForm.querySelector('[name="LessonId"]');
-        if (lessonSelect) {
-            lessonSelect.value = @selectedLessonId > 0 ? @selectedLessonId.ToString() : "";
-        }
+        // Restore the initial dropdown selections, if the page has any.
+        await setLessonDropdowns(
+            initialLearningPathId,
+            initialUnitId,
+            initialLessonId
+        );
 
         questionTypeInput.value = "MultipleChoice";
         updateQuestionTypeFields();
@@ -689,15 +848,23 @@ else
         questionModal.classList.add('hidden');
     }
 
+    
     document.querySelectorAll("[data-edit]").forEach(button => {
-        button.addEventListener("click", () => {
+        button.addEventListener("click", async () => {
             clearValidationMessages();
+
             const id = button.dataset.id;
             questionForm.action = `${editBaseUrl}/${id}`;
 
             document.getElementById("questionModalTitle").textContent = "Edit Exercise Question";
 
-            questionForm.querySelector('[name="LessonId"]').value = button.dataset.lessonId;
+            // Load and select the existing Learning Path, Unit, and Lesson.
+            await setLessonDropdowns(
+                button.dataset.learningPathId,
+                button.dataset.unitId,
+                button.dataset.lessonId
+            );
+
             questionTypeInput.value = button.dataset.questionType || "MultipleChoice";
             updateQuestionTypeFields();
 
@@ -731,6 +898,7 @@ else
             questionModal.classList.remove('hidden');
         });
     });
+
 
     questionForm.addEventListener("submit", () => {
         syncQuestionContent();
@@ -800,18 +968,27 @@ else
         updateBlankAnswers();
     }
 
-    if (reopenModal) {
-        if (modalIsEdit) {
-            questionForm.action = `${editBaseUrl}/${failedId}`;
-            document.getElementById("questionModalTitle").textContent = "Edit Exercise Question";
-        } else {
-            questionForm.action = createUrl;
-            document.getElementById("questionModalTitle").textContent = "Create Exercise Question";
-        }
+    (async function () {
+        if (reopenModal) {
+            if (modalIsEdit) {
+                questionForm.action = `${editBaseUrl}/${failedId}`;
+                document.getElementById("questionModalTitle").textContent = "Edit Exercise Question";
+            } else {
+                questionForm.action = createUrl;
+                document.getElementById("questionModalTitle").textContent = "Create Exercise Question";
+            }
 
-        restoreFailedFields();
-        questionModal.classList.remove('hidden');
-    }
+            // Restore the Learning Path, Unit, and Lesson selections.
+            await setLessonDropdowns(
+                initialLearningPathId,
+                initialUnitId,
+                initialLessonId
+            );
+
+            restoreFailedFields();
+            questionModal.classList.remove('hidden');
+        }
+    })();
 
     const selectedLessonId = @selectedLessonId;
     if (selectedLessonId > 0) {
