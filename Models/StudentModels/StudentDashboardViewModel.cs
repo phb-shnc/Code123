@@ -8,6 +8,10 @@
 
         public int AvailableLessonCount { get; set; }
 
+        public int TotalLessonCount { get; set; }
+
+        public int Points { get; set; }
+
         public List<StudentDashboardLearningPathViewModel> LearningPaths { get; set; } = [];
     }
 

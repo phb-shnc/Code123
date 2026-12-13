@@ -55,11 +55,20 @@ namespace Code123.Areas.Student.Controllers
                     AvailableLessons = e.LearningPath.UnitsModel
                         .SelectMany(unit => unit.LessonsModel)
                         .Count(lesson =>
-                            lesson.StudentProgress.Any(progress =>
+                            !lesson.StudentProgress.Any(progress =>
                                 progress.UserId == userId &&
-                                progress.Status == "Available"))
+                                progress.Status == "Completed"))
                 })
                 .ToListAsync();
+
+            // Retrieve total points earned from StudentPointHistory.
+            var points = await _context.StudentPointHistory
+                .AsNoTracking()
+                .Where(ph => ph.UserId == userId)
+                .SumAsync(ph => (int?)ph.Points) ?? 0;
+
+            var totalLessonCount = learningPaths
+                .Sum(path => path.TotalLessons);
 
             // Prepare the dashboard information.
             var model = new StudentDashboardViewModel
@@ -72,6 +81,10 @@ namespace Code123.Areas.Student.Controllers
                 AvailableLessonCount = learningPaths
                     .Sum(path => path.AvailableLessons),
 
+                TotalLessonCount = totalLessonCount,
+
+                Points = points,
+
                 LearningPaths = learningPaths
             };
 
@@ -82,4 +95,3 @@ namespace Code123.Areas.Student.Controllers
         }
     }
 }
-
