@@ -72,4 +72,35 @@ namespace Code123.Models
         // Only populated after the answer has been checked.
         public List<string> CorrectBlankAnswers { get; set; } = [];
     }
+
+    public class StudentQuizResultViewModel
+    {
+        public int LessonId { get; set; }
+
+        public int LearningPathId { get; set; }
+
+        public string LearningPathTitle { get; set; } = string.Empty;
+
+        public string UnitTitle { get; set; } = string.Empty;
+
+        public string LessonTitle { get; set; } = string.Empty;
+
+        public int Score { get; set; }
+
+        public int CorrectCount { get; set; }
+
+        public int IncorrectCount { get; set; }
+
+        public int TotalQuestions { get; set; }
+
+        public int PassingScore { get; set; } = 70;
+
+        public bool Passed { get; set; }
+
+        public int PointsEarned { get; set; }
+
+        public string PointsMessage { get; set; } = string.Empty;
+
+        public string ProgressMessage { get; set; } = string.Empty;
+    }
 }
