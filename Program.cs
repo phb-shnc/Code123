@@ -4,16 +4,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Code123
 {
+    // Configures and starts the CodeQuest web application.
     public class Program
     {
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
+            // Register MVC services.
             builder.Services.AddControllersWithViews();
 
-            // Configure session for storing quiz answers.
+            // Register in-memory storage for session data.
             builder.Services.AddDistributedMemoryCache();
 
             builder.Services.AddSession(options =>
@@ -43,7 +44,7 @@ namespace Code123
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // Configure error handling and security headers for production.
             if (!app.Environment.IsDevelopment())
             {
                 app.UseExceptionHandler("/Home/Error");
@@ -53,21 +54,21 @@ namespace Code123
             app.UseHttpsRedirection();
             app.UseRouting();
 
-            // Enable session before authentication and authorization.
+            // Session must be available before authentication and authorization.
             app.UseSession();
 
-            // Authentication must come BEFORE Authorization.
+            // Authentication must run before authorization.
             app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();
 
-            // 1. Route for Area-based controllers (Admin & Student Dashboards)
+            // Routes requests to controllers inside application areas.
             app.MapControllerRoute(
                 name: "areas",
                 pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
-            // 2. Default route for global controllers (HomeController, AuthController, etc.)
+            // Default route for controllers outside application areas.
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}")
