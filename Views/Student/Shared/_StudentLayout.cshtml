@@ -1,5 +1,4 @@
-﻿
-@{
+﻿@{
     var path = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
     var active = ViewData["Active"] as string ?? "";
 
@@ -36,6 +35,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <title>@(ViewData["Title"] ?? "Student") - CodeQuest</title>
+    <link rel="icon" type="image/png" href="~/images/codequest-favicon.png" asp-append-version="true" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -583,7 +583,8 @@
                     const data = await response.json();
 
                     document.getElementById("profileName").textContent = data.name;
-                    document.getElementById("profileUsername").textContent = "@@" + data.username;                    document.getElementById("profileEmail").textContent = data.email;
+                    document.getElementById("profileUsername").textContent = "@@" + data.username;
+                    document.getElementById("profileEmail").textContent = data.email;
                     document.getElementById("profileMemberSince").textContent = data.memberSince;
 
                 } catch (error) {

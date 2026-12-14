@@ -33,6 +33,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@(ViewData["Title"] ?? "Admin") - Code123 Admin</title>
+    <link rel="icon" type="image/png" href="~/images/codequest-favicon.png" asp-append-version="true" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -233,17 +234,14 @@
 
     </aside>
 
-    </aside>
-
     <!-- Astronaut Decoration -->
     <img src="~/images/astronaut.png"
          alt="Astronaut"
          class="sidebar-astronaut" />
 
-    <!-- Main Content Area -->
-
     <!-- Main Content Area with Global Header Bar -->
-    <main class="admin-main md:ml-64 flex flex-col min-h-screen">        <!-- Fixed Desktop Top Navigation -->
+    <main class="admin-main md:ml-64 flex flex-col min-h-screen">
+        <!-- Fixed Desktop Top Navigation -->
         <div class="admin-topbar hidden md:block">
 
             <header class="relative flex items-center justify-between px-8 pt-6 pb-2">
@@ -467,7 +465,8 @@
                         const data = await response.json();
 
                         document.getElementById("profileName").textContent = data.name;
-                        document.getElementById("profileUsername").textContent = "@@" + data.username;                    document.getElementById("profileEmail").textContent = data.email;
+                        document.getElementById("profileUsername").textContent = "@@" + data.username;
+                        document.getElementById("profileEmail").textContent = data.email;
                         document.getElementById("profileMemberSince").textContent = data.memberSince;
 
                     } catch (error) {
