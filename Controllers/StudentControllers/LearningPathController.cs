@@ -314,6 +314,46 @@ namespace Code123.Areas.Student.Controllers
             );
         }
 
+        // Display the student's quiz result.
+        [HttpGet]
+        public IActionResult Result(int lessonId)
+        {
+            if (!int.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out int userId))
+            {
+                return Forbid();
+            }
+
+            string? savedResult = HttpContext.Session.GetString(
+                GetQuizResultSessionKey(userId, lessonId)
+            );
+
+            if (string.IsNullOrWhiteSpace(savedResult))
+                return NotFound();
+
+            StudentQuizResultViewModel? model;
+
+            try
+            {
+                model = JsonSerializer.Deserialize<StudentQuizResultViewModel>(
+                    savedResult
+                );
+            }
+            catch (JsonException)
+            {
+                return NotFound();
+            }
+
+            if (model == null || model.LessonId != lessonId)
+                return NotFound();
+
+            return View(
+                "~/Views/Student/Lessons/Result.cshtml",
+                model
+            );
+        }
+
         // Display one quiz question at a time.
         [HttpGet]
         public async Task<IActionResult> Question(
@@ -522,17 +562,24 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            var learningPathId = await _context.Lessons
+            var lessonInfo = await _context.Lessons
+                .AsNoTracking()
                 .Where(l =>
                     l.Id == lessonId &&
                     l.UnitsModel != null &&
                     l.UnitsModel.LearningPathsModel != null &&
                     l.UnitsModel.LearningPathsModel.Status == "Published")
-                .Select(l => (int?)l.UnitsModel!.LearningPathId)
+                .Select(l => new
+                {
+                    LearningPathId = l.UnitsModel!.LearningPathId,
+                    LearningPathTitle = l.UnitsModel!.LearningPathsModel!.Title,
+                    UnitTitle = l.UnitsModel!.Title,
+                    LessonTitle = l.Title
+                })
                 .FirstOrDefaultAsync();
 
-            if (learningPathId == null)
-                return NotFound();
+                        if (lessonInfo == null)
+                            return NotFound();
 
             // Retrieve all quiz questions and their correct answers.
             var questions = await _context.ExerciseQuestions
@@ -756,11 +803,16 @@ namespace Code123.Areas.Student.Controllers
 
                 const int passingScore = 70;
 
-                // Save the highest score.
+                // Save the student's highest score.
                 progress.HighestScore = Math.Max(
                     progress.HighestScore,
                     score);
 
+                int pointsEarned = 0;
+                string pointsMessage;
+                string progressMessage;
+
+                // Check whether the student passed.
                 if (score >= passingScore)
                 {
                     DateTime earnedAtUtc = DateTime.UtcNow;
@@ -772,8 +824,6 @@ namespace Code123.Areas.Student.Controllers
 
                     progress.Status = "Completed";
                     progress.CompletedAt ??= earnedAtUtc;
-
-                    int pointsEarned = 0;
 
                     if (isFirstCompletion)
                     {
@@ -831,17 +881,13 @@ namespace Code123.Areas.Student.Controllers
                     var lessonIds = await _context.Lessons
                         .Where(l =>
                             l.UnitsModel != null &&
-                            l.UnitsModel.LearningPathId == learningPathId.Value)
+                            l.UnitsModel.LearningPathId == lessonInfo.LearningPathId)
                         .OrderBy(l => l.UnitsModel!.OrderIndex)
                         .ThenBy(l => l.Id)
                         .Select(l => l.Id)
                         .ToListAsync();
 
                     int currentIndex = lessonIds.IndexOf(lessonId);
-
-                    string pointsMessage = pointsEarned > 0
-                        ? $" You earned {pointsEarned} points!"
-                        : " You have already earned review points for this lesson today.";
 
                     if (currentIndex >= 0 &&
                         currentIndex + 1 < lessonIds.Count)
@@ -869,29 +915,64 @@ namespace Code123.Areas.Student.Controllers
                             nextProgress.Status = "Available";
                         }
 
-                        TempData["QuizResult"] =
-                            $"You passed with {score}%!{pointsMessage} The next lesson is now unlocked.";
+                        progressMessage = "The next lesson is now unlocked.";
                     }
                     else
                     {
-                        TempData["QuizResult"] =
-                            $"You passed with {score}%!{pointsMessage} You completed the final lesson in this learning path.";
+                        progressMessage =
+                            "You completed the final lesson in this learning path.";
                     }
+
+                    pointsMessage = pointsEarned > 0
+                        ? $"You earned {pointsEarned} points!"
+                        : "You have already earned review points for this lesson today.";
                 }
                 else
                 {
-                    TempData["QuizResult"] =
-                        $"You scored {score}%. You need at least {passingScore}% to pass. You can try again.";
+                    pointsMessage = "No points were earned because you did not pass this attempt.";
+
+                    progressMessage =
+                        $"You need at least {passingScore}% to pass. Review the lesson and try again.";
                 }
 
+                // Save the progress and point-history changes.
                 await _context.SaveChangesAsync();
+
+                // Create the quiz result summary.
+                var resultModel = new StudentQuizResultViewModel
+                {
+                    LessonId = lessonId,
+                    LearningPathId = lessonInfo.LearningPathId,
+                    LearningPathTitle = lessonInfo.LearningPathTitle,
+                    UnitTitle = lessonInfo.UnitTitle,
+                    LessonTitle = lessonInfo.LessonTitle,
+
+                    Score = score,
+                    CorrectCount = correctCount,
+                    IncorrectCount = questions.Count - correctCount,
+                    TotalQuestions = questions.Count,
+
+                    PassingScore = passingScore,
+                    Passed = score >= passingScore,
+
+                    PointsEarned = pointsEarned,
+                    PointsMessage = pointsMessage,
+                    ProgressMessage = progressMessage
+                };
+
+                // Save the result summary in the student's Session.
+                HttpContext.Session.SetString(
+                    GetQuizResultSessionKey(userId, lessonId),
+                    JsonSerializer.Serialize(resultModel)
+                );
 
                 // Clear the answers after submitting the complete quiz.
                 ClearQuizSession(userId, lessonId);
 
+                // Open the dedicated quiz result page.
                 return RedirectToAction(
-                    nameof(Study),
-                    new { id = lessonId }
+                    nameof(Result),
+                    new { lessonId }
                 );
             }
 
@@ -904,6 +985,14 @@ namespace Code123.Areas.Student.Controllers
             int lessonId)
         {
             return $"QuizAnswers:{userId}:{lessonId}";
+        }
+
+        // Create a unique session key for each student's quiz result.
+        private static string GetQuizResultSessionKey(
+            int userId,
+            int lessonId)
+        {
+            return $"QuizResult:{userId}:{lessonId}";
         }
 
         // Create a unique session key for checked questions.
@@ -1018,4 +1107,3 @@ namespace Code123.Areas.Student.Controllers
         }
     }
 }
-
