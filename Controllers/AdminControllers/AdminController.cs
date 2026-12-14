@@ -1,23 +1,53 @@
 ﻿using Code123.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Code123.Controllers;
+namespace Code123.Areas.Admin.Controllers;
 
-public class AdminController(ApplicationDbContext context) : Controller
+[Area("Admin")]
+[Authorize(Roles = "Admin")]
+public class DashboardController(ApplicationDbContext context) : Controller
 {
     [HttpGet]
-    public IActionResult Index()=> RedirectToAction (nameof(Dashboard));
+    public async Task<IActionResult> Index()
+    {
+        // Newest 5 users, with their role names
+        var recent = await context.Users
+            .OrderByDescending(u => u.CreatedAt)
+            .Take(5)
+            .Select(u => new
+            {
+                u.Name,
+                u.Username,
+                u.Email,
+                u.CreatedAt,
+                Roles = u.UserRoles.Select(ur => ur.Role.RoleName).ToList()
+            })
+            .ToListAsync();
 
-    [HttpGet("admin/dashboard")]
+        var recentUsers = recent
+            .Select(u => new UserSummary(u.Name, u.Username, u.Email, string.Join(", ", u.Roles), u.CreatedAt))
+            .ToList();
 
-    public async Task <IActionResult> Dashboard() => View(new DashboardViewModel(
-        await context.LearningPaths.CountAsync(),
-        await context.Units.CountAsync(),
-        await context.Lessons.CountAsync(),
-        await context.ExerciseQuestions.CountAsync(),
-        await context.Users.CountAsync()));
+        var model = new DashboardViewModel(
+            await context.LearningPaths.CountAsync(),
+            await context.Units.CountAsync(),
+            await context.Lessons.CountAsync(),
+            await context.ExerciseQuestions.CountAsync(),
+            await context.Users.CountAsync(),
+            recentUsers);
+
+        return View("~/Views/Admin/Dashboard/Index.cshtml", model);
+    }
 }
 
-public record DashboardViewModel(int LearningPaths, int Units, int Lessons, int Questions, int Users);
+public record UserSummary(string Name, string Username, string Email, string Roles, DateTime CreatedAt);
 
+public record DashboardViewModel(
+    int LearningPaths,
+    int Units,
+    int Lessons,
+    int Questions,
+    int Users,
+    List<UserSummary> RecentUsers);

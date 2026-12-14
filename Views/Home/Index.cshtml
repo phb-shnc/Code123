@@ -1,8 +1,49 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Welcome to Code Quest";
+    Layout = null;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="icon" type="image/png" href="~/images/codequest-favicon.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/codequest-splash.css" />
+</head>
+<body class="splash-body">
+
+    <div class="splash-container">
+        <!-- Hardcoded Top Text + Image Main Title -->
+        <div class="logo-wrapper">
+            <span class="welcome-text">Welcome to</span>
+            <img src="~/images/codequest-title.png" alt="CODE QUEST" class="logo-main" />
+        </div>
+
+        <!-- Subtitle -->
+        <div class="splash-tagline">
+            <span>Your next lesson is one quest away!</span>
+        </div>
+
+        <!-- Action Cards Container -->
+        <div class="splash-cards-wrapper">
+            
+            <!-- Login Card -->
+            <div class="splash-card splash-card-login">
+                <p>Ready to continue your quest?</p>
+                <a asp-controller="Auth" asp-action="Login" class="btn btn-custom-login">Log In</a>
+            </div>
+
+            <!-- Sign Up Card -->
+            <div class="splash-card splash-card-signup">
+                <p>Want to start your coding adventure?</p>
+                <a asp-controller="Auth" asp-action="Signup" class="btn btn-custom-signup">Sign Up</a>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

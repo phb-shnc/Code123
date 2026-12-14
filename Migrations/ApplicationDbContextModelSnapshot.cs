@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261122151549_InitialCreate";
+    public override string LastMigrationId => "20261202155147_EnableCascadeDeleteForLearningPaths";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -35,15 +35,22 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<string>("BlankAnswers")
+                    .IsRequired()
+                    .HasMaxLength(50000)
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("CodeSnippet")
+                    .IsRequired()
+                    .HasMaxLength(50000)
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("CorrectAnswer")
                     .IsRequired()
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
 
                 b.Property<int>("LessonId")
-                    .HasColumnType("int");
-
-                b.Property<int?>("LessonsModelId")
                     .HasColumnType("int");
 
                 b.Property<string>("Options")
@@ -53,12 +60,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("QuestionText")
                     .IsRequired()
-                    .HasMaxLength(1000)
-                    .HasColumnType("nvarchar(1000)");
+                    .HasMaxLength(50000)
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("QuestionType")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
 
                 b.HasKey("Id");
 
-                b.HasIndex("LessonsModelId");
+                b.HasIndex("LessonId");
 
                 b.ToTable("ExerciseQuestions");
             });
@@ -81,10 +93,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("nvarchar(2000)");
 
+                b.Property<int>("DisplayOrder")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(1);
+
+                b.Property<string>("Level")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
 
                 b.HasKey("Id");
 
@@ -112,17 +139,149 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("UnitId")
                     .HasColumnType("int");
 
-                b.Property<int?>("UnitsModelId")
-                    .HasColumnType("int");
-
                 b.HasKey("Id");
 
-                b.HasIndex("UnitsModelId");
+                b.HasIndex("UnitId");
 
                 b.ToTable("Lessons", t =>
                     {
                         t.HasCheckConstraint("CK_Lessons_Content", "DATALENGTH([Content]) <= 100000");
                     });
+            });
+
+        modelBuilder.Entity("Code123.Models.Role", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("RoleName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RoleName")
+                    .IsUnique();
+
+                b.ToTable("Roles");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        RoleName = "Student"
+                    },
+                    new
+                    {
+                        Id = 2,
+                        RoleName = "Admin"
+                    });
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentLearningPathEnrollmentModel", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("EnrolledAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("LearningPathId")
+                    .HasColumnType("int");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LearningPathId");
+
+                b.HasIndex("UserId", "LearningPathId")
+                    .IsUnique();
+
+                b.ToTable("StudentLearningPathEnrollments");
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentPointHistoryModel", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("ActivityType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime>("EarnedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<int>("LessonId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Points")
+                    .HasColumnType("int");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LessonId");
+
+                b.HasIndex("UserId", "EarnedAt");
+
+                b.ToTable("StudentPointHistory");
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentProgressModel", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("HighestScore")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<int>("LessonId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("Locked");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LessonId");
+
+                b.HasIndex("UserId", "LessonId")
+                    .IsUnique();
+
+                b.ToTable("StudentProgress");
             });
 
         modelBuilder.Entity("Code123.Models.UnitModel", b =>
@@ -136,9 +295,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("LearningPathId")
                     .HasColumnType("int");
 
-                b.Property<int?>("LearningPathsModelId")
-                    .HasColumnType("int");
-
                 b.Property<int>("OrderIndex")
                     .HasColumnType("int");
 
@@ -149,12 +305,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("LearningPathsModelId");
+                b.HasIndex("LearningPathId");
 
                 b.ToTable("Units");
             });
 
-        modelBuilder.Entity("Code123.Models.UserModel", b =>
+        modelBuilder.Entity("Code123.Models.User", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -162,10 +318,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
                 b.Property<string>("Email")
                     .IsRequired()
-                    .HasMaxLength(254)
-                    .HasColumnType("nvarchar(254)");
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -174,23 +333,46 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-
-                b.Property<string>("Role")
-                    .IsRequired()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Username")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.HasKey("Id");
 
+                b.HasIndex("Email")
+                    .IsUnique();
+
+                b.HasIndex("Username")
+                    .IsUnique();
+
                 b.ToTable("Users");
+            });
+
+        modelBuilder.Entity("Code123.Models.UserRole", b =>
+            {
+                b.Property<int>("UserId")
+                    .HasColumnType("int");
+
+                b.Property<int>("RoleId")
+                    .HasColumnType("int");
+
+                b.HasKey("UserId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("UserRoles");
             });
 
         modelBuilder.Entity("Code123.Models.ExerciseQuestionModel", b =>
             {
                 b.HasOne("Code123.Models.LessonModel", "LessonsModel")
                     .WithMany("ExerciseQuestions")
-                    .HasForeignKey("LessonsModelId");
+                    .HasForeignKey("LessonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
 
                 b.Navigation("LessonsModel");
             });
@@ -199,18 +381,98 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("Code123.Models.UnitModel", "UnitsModel")
                     .WithMany("LessonsModel")
-                    .HasForeignKey("UnitsModelId");
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
 
                 b.Navigation("UnitsModel");
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentLearningPathEnrollmentModel", b =>
+            {
+                b.HasOne("Code123.Models.LearningPathModel", "LearningPath")
+                    .WithMany()
+                    .HasForeignKey("LearningPathId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Code123.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("LearningPath");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentPointHistoryModel", b =>
+            {
+                b.HasOne("Code123.Models.LessonModel", "Lesson")
+                    .WithMany()
+                    .HasForeignKey("LessonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Code123.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Lesson");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Code123.Models.StudentProgressModel", b =>
+            {
+                b.HasOne("Code123.Models.LessonModel", "Lesson")
+                    .WithMany("StudentProgress")
+                    .HasForeignKey("LessonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Code123.Models.User", "User")
+                    .WithMany("StudentProgress")
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Lesson");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Code123.Models.UnitModel", b =>
             {
                 b.HasOne("Code123.Models.LearningPathModel", "LearningPathsModel")
                     .WithMany("UnitsModel")
-                    .HasForeignKey("LearningPathsModelId");
+                    .HasForeignKey("LearningPathId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
 
                 b.Navigation("LearningPathsModel");
+            });
+
+        modelBuilder.Entity("Code123.Models.UserRole", b =>
+            {
+                b.HasOne("Code123.Models.Role", "Role")
+                    .WithMany("UserRoles")
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Code123.Models.User", "User")
+                    .WithMany("UserRoles")
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Role");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Code123.Models.LearningPathModel", b =>
@@ -221,11 +483,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Code123.Models.LessonModel", b =>
             {
                 b.Navigation("ExerciseQuestions");
+
+                b.Navigation("StudentProgress");
+            });
+
+        modelBuilder.Entity("Code123.Models.Role", b =>
+            {
+                b.Navigation("UserRoles");
             });
 
         modelBuilder.Entity("Code123.Models.UnitModel", b =>
             {
                 b.Navigation("LessonsModel");
+            });
+
+        modelBuilder.Entity("Code123.Models.User", b =>
+            {
+                b.Navigation("StudentProgress");
+
+                b.Navigation("UserRoles");
             });
 #pragma warning restore 612, 618
     }
