@@ -21,6 +21,49 @@ namespace Code123.Areas.Student.Controllers
         }
 
 
+        // Display enrolled and available learning paths.
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            if (!int.TryParse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out int userId))
+            {
+                return Forbid();
+            }
+
+            var publishedPaths = await _context.LearningPaths
+                .AsNoTracking()
+                .Where(path => path.Status == "Published")
+                .OrderBy(path => path.DisplayOrder)
+                .ThenBy(path => path.Title)
+                .ToListAsync();
+
+            var enrolledPathIds = await _context.StudentLearningPathEnrollments
+                .Where(e => e.UserId == userId)
+                .Select(e => e.LearningPathId)
+                .ToListAsync();
+
+            var enrolledPaths = publishedPaths
+                .Where(path => enrolledPathIds.Contains(path.Id))
+                .ToList();
+
+            var availablePaths = publishedPaths
+                .Where(path => !enrolledPathIds.Contains(path.Id))
+                .ToList();
+
+            var model = new StudentLearningPathListViewModel
+            {
+                EnrolledLearningPaths = enrolledPaths,
+                AvailableLearningPaths = availablePaths
+            };
+
+            return View(
+                "~/Views/Student/LearningPath/Index.cshtml",
+                model
+            );
+        }
+
         // Display lessons belonging to a selected learning path.
         [HttpGet]
         public async Task<IActionResult> Lessons(int id)
@@ -71,6 +114,7 @@ namespace Code123.Areas.Student.Controllers
                 .Select(lesson => lesson.LessonId)
                 .ToList();
 
+
             if (lessonIds.Any())
             {
                 // Retrieve existing progress records for this student.
@@ -83,81 +127,43 @@ namespace Code123.Areas.Student.Controllers
                 var progressByLesson = existingProgress
                     .ToDictionary(progress => progress.LessonId);
 
-                // Keep a snapshot of the original statuses.
-                // This prevents newly unlocked lessons from automatically
-                // unlocking every following lesson during this request.
-                var originalStatusByLesson = existingProgress
-                    .ToDictionary(
-                        progress => progress.LessonId,
-                        progress => progress.Status
-                    );
+                // Only one unfinished lesson can be Available at a time.
+                bool availableLessonAssigned = false;
 
                 for (int i = 0; i < lessons.Count; i++)
                 {
                     var lesson = lessons[i];
 
-                    // The first lesson in the current order must be available.
-                    bool shouldBeAvailable = i == 0;
-
-                    // Check whether the previous lesson was already available
-                    // or completed before the current order was evaluated.
-                    if (!shouldBeAvailable && i > 0)
-                    {
-                        int previousLessonId = lessons[i - 1].LessonId;
-
-                        if (originalStatusByLesson.TryGetValue(
-                            previousLessonId, out var previousStatus) &&
-                            (previousStatus == "Completed" ||
-                             previousStatus == "Available"))
-                        {
-                            shouldBeAvailable = true;
-                        }
-                    }
-
-                    // Also check whether a later lesson was already unlocked
-                    // or completed. This preserves access to existing progress
-                    // when previously progressed lessons change positions.
-                    if (!shouldBeAvailable)
-                    {
-                        for (int j = i + 1; j < lessons.Count; j++)
-                        {
-                            int nextLessonId = lessons[j].LessonId;
-
-                            if (originalStatusByLesson.TryGetValue(
-                                nextLessonId, out var nextStatus) &&
-                                (nextStatus == "Completed" ||
-                                 nextStatus == "Available"))
-                            {
-                                shouldBeAvailable = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    // Update existing records without resetting student progress.
+                    // Check whether this lesson already has a progress record.
                     if (progressByLesson.TryGetValue(
                         lesson.LessonId, out var existingRecord))
                     {
-                        // Only promote Locked lessons.
-                        // Never downgrade Available or Completed lessons.
-                        if (existingRecord.Status == "Locked" &&
-                            shouldBeAvailable)
-                        {
-                            existingRecord.Status = "Available";
-                        }
+                        // Keep completed lessons completed.
+                        if (existingRecord.Status == "Completed")
+                            continue;
 
-                        continue;
+                        // Recalculate the status using the current lesson order.
+                        existingRecord.Status = availableLessonAssigned
+                            ? "Locked"
+                            : "Available";
+                    }
+                    else
+                    {
+                        // Create a progress record for a newly added lesson.
+                        _context.StudentProgress.Add(
+                            new StudentProgressModel
+                            {
+                                UserId = userId,
+                                LessonId = lesson.LessonId,
+                                Status = availableLessonAssigned
+                                    ? "Locked"
+                                    : "Available",
+                                HighestScore = 0
+                            });
                     }
 
-                    // Create progress records for newly added lessons.
-                    _context.StudentProgress.Add(
-                        new StudentProgressModel
-                        {
-                            UserId = userId,
-                            LessonId = lesson.LessonId,
-                            Status = shouldBeAvailable ? "Available" : "Locked",
-                            HighestScore = 0
-                        });
+                    // The first unfinished lesson has been assigned.
+                    availableLessonAssigned = true;
                 }
 
                 await _context.SaveChangesAsync();
