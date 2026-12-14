@@ -11,7 +11,7 @@
 
 <div class="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-4xl flex-col">
 
-    <!-- Top Navigation -->
+    <!-- FTop Navigation -->
     <div class="flex shrink-0 items-center justify-between gap-3">
 
         <a asp-area="Student"
@@ -304,10 +304,8 @@
 
 <script>
     (() => {
-        // DOM elements
         const source = document.getElementById("lessonSource");
         const fallback = document.getElementById("lessonFallback");
-
         const lessonScreen = document.getElementById("interactiveLesson");
         const controls = document.getElementById("lessonControls");
 
@@ -328,73 +326,65 @@
 
         const questionCount = @Model.QuestionCount;
 
-        if (!source || !lessonScreen || !stepBody) {
-            return;
-        }
+        if (!source || !lessonScreen || !stepBody) return;
 
-        // Remove empty Quill paragraphs while retaining text and media.
+        // Get meaningful top-level lesson content.
         const sourceNodes = Array.from(source.children).filter(node => {
             const hasText = node.textContent.trim().length > 0;
             const hasMedia = node.querySelector("img, video, iframe");
 
-            return hasText || 
-                hasMedia ||
-                node.tagName.toLowerCase() === "pre";
+            return hasText || hasMedia || node.tagName.toLowerCase() === "pre";
         });
 
+        // Identify headings that divide the lesson into sections.
         function isHeading(node) {
             return ["H1", "H2", "H3"].includes(node.tagName);
         }
 
-        // Divides the lesson content into sections using Quill headings.
-        // Content without headings remains in a single section.
+        // Divide the lesson content whenever a heading is encountered.
         function buildSections(nodes) {
             const hasHeadings = nodes.some(isHeading);
             const sections = [];
 
-            if (!hasHeadings) {
+            if (hasHeadings) {
+                let currentTitle = "Introduction";
+                let currentNodes = [];
+                let hasCurrentHeading = false;
+
+                nodes.forEach(node => {
+                    if (isHeading(node)) {
+                        if (currentNodes.length > 0 || hasCurrentHeading) {
+                            sections.push({
+                                title: currentTitle,
+                                nodes: currentNodes
+                            });
+                        }
+
+                        currentTitle = node.textContent.trim() || "New Concept";
+                        currentNodes = [];
+                        hasCurrentHeading = true;
+                    } else {
+                        currentNodes.push(node);
+                    }
+                });
+
+                if (currentNodes.length > 0 || hasCurrentHeading) {
+                    sections.push({
+                        title: currentTitle,
+                        nodes: currentNodes
+                    });
+                }
+            } else {
                 sections.push({
                     title: "Lesson Content",
                     nodes: nodes
                 });
-
-                return sections;
             }
-
-            let currentTitle = "Introduction";
-            let currentNodes = [];
-            let hasCurrentHeading = false;
-
-            function saveCurrentSection() {
-                if (currentNodes.length === 0 && !hasCurrentHeading) {
-                    return;
-                }
-
-                sections.push({
-                    title: currentTitle,
-                    nodes: currentNodes
-                });
-            }
-
-            nodes.forEach(node => {
-                if (!isHeading(node)) {
-                    currentNodes.push(node);
-                    return;
-                }
-
-                saveCurrentSection();
-
-                currentTitle = node.textContent.trim() || "New Concept";
-                currentNodes = [];
-                hasCurrentHeading = true;
-            });
-
-            saveCurrentSection();
 
             return sections;
         }
 
-        // Converts lesson sections into individual learning steps.
+        // Convert the lesson sections into navigable steps.
         function buildSteps(sections) {
             return sections.map(section => ({
                 title: section.title,
@@ -402,6 +392,7 @@
             }));
         }
 
+        const sections = buildSections(sourceNodes);
         let steps = buildSteps(sections);
 
         if (steps.length === 0) {
@@ -413,14 +404,13 @@
 
         let currentStep = 0;
 
-        // Updates the content, progress indicator, and navigation controls for the currently selected lesson step.
+        // Display the current lesson step and update its progress.
         function renderStep() {
             const step = steps[currentStep];
 
             stepHeading.textContent = step.title;
             stepType.textContent = `Learning Step ${currentStep + 1}`;
 
-            // Reuse the existing sanitized lesson content.
             stepBody.replaceChildren();
 
             if (step.nodes.length > 0) {
@@ -429,18 +419,13 @@
                 });
             } else {
                 const message = document.createElement("p");
-
-                message.textContent =
-                    "No additional content is available in this section.";
-
+                message.textContent = "No additional content is available in this section.";
                 stepBody.appendChild(message);
             }
 
-            // Each new step starts at the top of its content.
             stepBodyContainer.scrollTop = 0;
 
-            stepCounter.textContent =
-                `Step ${currentStep + 1} of ${steps.length}`;
+            stepCounter.textContent = `Step ${currentStep + 1} of ${steps.length}`;
 
             const percentage = Math.round(
                 ((currentStep + 1) / steps.length) * 100
@@ -457,89 +442,72 @@
                 `Step ${currentStep + 1} of ${steps.length}`
             );
 
-            updateProgressSegments();
-            updateNavigationControls();
+            progressBar.replaceChildren();
 
-            // Rebuilds the segmented progress indicator.
+            steps.forEach((_, index) => {
+                const segment = document.createElement("div");
 
-            function updateProgressSegments() {
-                progressBar.replaceChildren();
+                segment.className =
+                    "h-2 flex-1 rounded-full transition-colors duration-300";
 
-                steps.forEach((_, index) => {
-
-                    const segment = document.createElement("div");
-
-                    segment.className =
-                        "h-2 flex-1 rounded-full transition-colors duration-300";
-
-                    if (index < currentStep) {
-                        segment.classList.add("bg-emerald-400");
-                    } else if (index === currentStep) {
-                        segment.classList.add("bg-sky-400");
-                    } else {
-                        segment.classList.add("bg-slate-700");
-                    }
-
-                    progressBar.appendChild(segment);
-                });
-
-                // Updates the previous, continue, and final lesson buttons.
-                function updateNavigationControls() {
-                    previousButton.disabled = currentStep === 0;
-
-                    const isLastStep = currentStep === steps.length - 1;
-
-                    nextButton.classList.toggle("hidden", isLastStep);
-                    
-                    startExercise.classList.toggle(
-                        "hidden",
-                        !isLastStep || questionCount <= 0
-                    );
-
-                    startExercise.classList.toggle(
-                        "inline-flex",
-                        isLastStep && questionCount > 0
-                    );
-
-                    finishLesson.classList.toggle(
-                        "hidden",
-                        !isLastStep || questionCount > 0
-                    );
-
-                    finishLesson.classList.toggle(
-                        "inline-flex",
-                        isLastStep && questionCount <= 0
-                    );
+                if (index < currentStep) {
+                    segment.classList.add("bg-emerald-400");
+                } else if (index === currentStep) {
+                    segment.classList.add("bg-sky-400");
+                } else {
+                    segment.classList.add("bg-slate-700");
                 }
 
-                // Previous lesson step.
-                previousButton.addEventListener("click", () => {
-                    if (currentStep <= 0) {
-                        return;
-                    }
+                progressBar.appendChild(segment);
+            });
 
-                    currentStep--;
-                    renderStep();
-                });
+            previousButton.disabled = currentStep === 0;
 
-                // Next lesson step.
-                nextButton.addEventListener("click", () => {
-                    if (currentStep >= steps.length - 1) {
-                        return;
-                    }
+            const isLastStep = currentStep === steps.length - 1;
 
-                    currentStep++;
-                    renderStep();
-                });
+            nextButton.classList.toggle("hidden", isLastStep);
 
-            // Initialize the interactive lesson before hiding the fallback.
-            renderStep();
+            startExercise.classList.toggle(
+                "hidden",
+                !isLastStep || questionCount <= 0
+            );
 
-            fallback.classList.add("hidden");
-            lessonScreen.classList.remove("hidden");
-            controls.classList.remove("hidden");
+            startExercise.classList.toggle(
+                "inline-flex",
+                isLastStep && questionCount > 0
+            );
 
-        })();
+            finishLesson.classList.toggle(
+                "hidden",
+                !isLastStep || questionCount > 0
+            );
+
+            finishLesson.classList.toggle(
+                "inline-flex",
+                isLastStep && questionCount <= 0
+            );
+        }
+
+        previousButton.addEventListener("click", () => {
+            if (currentStep > 0) {
+                currentStep--;
+                renderStep();
+            }
+        });
+
+        nextButton.addEventListener("click", () => {
+            if (currentStep < steps.length - 1) {
+                currentStep++;
+                renderStep();
+            }
+        });
+
+        renderStep();
+
+        fallback.classList.add("hidden");
+        lessonScreen.classList.remove("hidden");
+        controls.classList.remove("hidden");
+    })();
 </script>
 
 <style>
