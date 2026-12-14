@@ -20,9 +20,10 @@ namespace Code123.Areas.Student.Controllers
             _context = context;
         }
 
-        // Display enrolled and available learning paths.
+
+        // Display lessons belonging to a selected learning path.
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Lessons(int id)
         {
             if (!int.TryParse(
                 User.FindFirstValue(ClaimTypes.NameIdentifier),
@@ -31,34 +32,165 @@ namespace Code123.Areas.Student.Controllers
                 return Forbid();
             }
 
-            var publishedPaths = await _context.LearningPaths
-                .AsNoTracking()
-                .Where(path => path.Status == "Published")
-                .OrderBy(path => path.DisplayOrder)
-                .ThenBy(path => path.Title)
-                .ToListAsync();
+            // Verify that the student is enrolled in this learning path.
+            bool isEnrolled = await _context.StudentLearningPathEnrollments
+                .AnyAsync(e => e.UserId == userId && e.LearningPathId == id);
 
-            var enrolledPathIds = await _context.StudentLearningPathEnrollments
-                .Where(e => e.UserId == userId)
-                .Select(e => e.LearningPathId)
-                .ToListAsync();
-
-            var enrolledPaths = publishedPaths
-                .Where(path => enrolledPathIds.Contains(path.Id))
-                .ToList();
-
-            var availablePaths = publishedPaths
-                .Where(path => !enrolledPathIds.Contains(path.Id))
-                .ToList();
-
-            var model = new StudentLearningPathListViewModel
+            if (!isEnrolled)
             {
-                EnrolledLearningPaths = enrolledPaths,
-                AvailableLearningPaths = availablePaths
+                TempData["Message"] = "You must enroll in this learning path before accessing its lessons.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var learningPath = await _context.LearningPaths
+                .AsNoTracking()
+                .FirstOrDefaultAsync(path =>
+                    path.Id == id && path.Status == "Published");
+
+            if (learningPath == null)
+                return NotFound();
+
+            // Retrieve lessons using the current unit order.
+            var lessons = await _context.Lessons
+                .AsNoTracking()
+                .Where(lesson =>
+                    lesson.UnitsModel != null &&
+                    lesson.UnitsModel.LearningPathId == id)
+                .OrderBy(lesson => lesson.UnitsModel!.OrderIndex)
+                .ThenBy(lesson => lesson.Id)
+                .Select(lesson => new StudentLessonItemViewModel
+                {
+                    LessonId = lesson.Id,
+                    LessonTitle = lesson.Title,
+                    UnitTitle = lesson.UnitsModel!.Title,
+                    UnitOrderIndex = lesson.UnitsModel!.OrderIndex
+                })
+                .ToListAsync();
+
+            var lessonIds = lessons
+                .Select(lesson => lesson.LessonId)
+                .ToList();
+
+            if (lessonIds.Any())
+            {
+                // Retrieve existing progress records for this student.
+                var existingProgress = await _context.StudentProgress
+                    .Where(progress =>
+                        progress.UserId == userId &&
+                        lessonIds.Contains(progress.LessonId))
+                    .ToListAsync();
+
+                var progressByLesson = existingProgress
+                    .ToDictionary(progress => progress.LessonId);
+
+                // Keep a snapshot of the original statuses.
+                // This prevents newly unlocked lessons from automatically
+                // unlocking every following lesson during this request.
+                var originalStatusByLesson = existingProgress
+                    .ToDictionary(
+                        progress => progress.LessonId,
+                        progress => progress.Status
+                    );
+
+                for (int i = 0; i < lessons.Count; i++)
+                {
+                    var lesson = lessons[i];
+
+                    // The first lesson in the current order must be available.
+                    bool shouldBeAvailable = i == 0;
+
+                    // Check whether the previous lesson was already available
+                    // or completed before the current order was evaluated.
+                    if (!shouldBeAvailable && i > 0)
+                    {
+                        int previousLessonId = lessons[i - 1].LessonId;
+
+                        if (originalStatusByLesson.TryGetValue(
+                            previousLessonId, out var previousStatus) &&
+                            (previousStatus == "Completed" ||
+                             previousStatus == "Available"))
+                        {
+                            shouldBeAvailable = true;
+                        }
+                    }
+
+                    // Also check whether a later lesson was already unlocked
+                    // or completed. This preserves access to existing progress
+                    // when previously progressed lessons change positions.
+                    if (!shouldBeAvailable)
+                    {
+                        for (int j = i + 1; j < lessons.Count; j++)
+                        {
+                            int nextLessonId = lessons[j].LessonId;
+
+                            if (originalStatusByLesson.TryGetValue(
+                                nextLessonId, out var nextStatus) &&
+                                (nextStatus == "Completed" ||
+                                 nextStatus == "Available"))
+                            {
+                                shouldBeAvailable = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Update existing records without resetting student progress.
+                    if (progressByLesson.TryGetValue(
+                        lesson.LessonId, out var existingRecord))
+                    {
+                        // Only promote Locked lessons.
+                        // Never downgrade Available or Completed lessons.
+                        if (existingRecord.Status == "Locked" &&
+                            shouldBeAvailable)
+                        {
+                            existingRecord.Status = "Available";
+                        }
+
+                        continue;
+                    }
+
+                    // Create progress records for newly added lessons.
+                    _context.StudentProgress.Add(
+                        new StudentProgressModel
+                        {
+                            UserId = userId,
+                            LessonId = lesson.LessonId,
+                            Status = shouldBeAvailable ? "Available" : "Locked",
+                            HighestScore = 0
+                        });
+                }
+
+                await _context.SaveChangesAsync();
+
+                // Retrieve the updated progress records.
+                var refreshedProgressByLesson = await _context.StudentProgress
+                    .AsNoTracking()
+                    .Where(progress =>
+                        progress.UserId == userId &&
+                        lessonIds.Contains(progress.LessonId))
+                    .ToDictionaryAsync(progress => progress.LessonId);
+
+                // Attach progress information to the lesson map.
+                foreach (var lesson in lessons)
+                {
+                    if (refreshedProgressByLesson.TryGetValue(
+                        lesson.LessonId, out var progress))
+                    {
+                        lesson.Status = progress.Status;
+                        lesson.HighestScore = progress.HighestScore;
+                    }
+                }
+            }
+
+            var model = new StudentLessonMapViewModel
+            {
+                LearningPathId = learningPath.Id,
+                LearningPathTitle = learningPath.Title,
+                Lessons = lessons
             };
 
             return View(
-                "~/Views/Student/LearningPath/Index.cshtml",
+                "~/Views/Student/LearningPath/Lessons.cshtml",
                 model
             );
         }
@@ -99,151 +231,6 @@ namespace Code123.Areas.Student.Controllers
             }
 
             return RedirectToAction(nameof(Lessons), new { id });
-        }
-
-        // Display lessons belonging to a selected learning path.
-        [HttpGet]
-        public async Task<IActionResult> Lessons(int id)
-        {
-            if (!int.TryParse(
-                User.FindFirstValue(ClaimTypes.NameIdentifier),
-                out int userId))
-            {
-                return Forbid();
-            }
-
-            // Verify that the student is enrolled in this learning path.
-            bool isEnrolled = await _context.StudentLearningPathEnrollments
-                .AnyAsync(e => e.UserId == userId && e.LearningPathId == id);
-
-            if (!isEnrolled)
-            {
-                TempData["Message"] = "You must enroll in this learning path before accessing its lessons.";
-                return RedirectToAction(nameof(Index));
-            }
-
-            var learningPath = await _context.LearningPaths
-                .AsNoTracking()
-                .FirstOrDefaultAsync(path =>
-                    path.Id == id && path.Status == "Published");
-
-            if (learningPath == null)
-                return NotFound();
-
-            var lessons = await _context.Lessons
-                .AsNoTracking()
-                .Where(lesson =>
-                    lesson.UnitsModel != null &&
-                    lesson.UnitsModel.LearningPathId == id)
-                .OrderBy(lesson => lesson.UnitsModel!.OrderIndex)
-                .ThenBy(lesson => lesson.Id)
-                .Select(lesson => new StudentLessonItemViewModel
-                {
-                    LessonId = lesson.Id,
-                    LessonTitle = lesson.Title,
-                    UnitTitle = lesson.UnitsModel!.Title,
-                    UnitOrderIndex = lesson.UnitsModel!.OrderIndex
-                })
-                .ToListAsync();
-
-            var lessonIds = lessons
-                .Select(lesson => lesson.LessonId)
-                .ToList();
-
-            if (lessonIds.Any())
-            {
-                var existingProgress = await _context.StudentProgress
-                    .Where(progress =>
-                        progress.UserId == userId &&
-                        lessonIds.Contains(progress.LessonId))
-                    .ToListAsync();
-
-                var existingLessonIds = existingProgress
-                    .Select(progress => progress.LessonId)
-                    .ToHashSet();
-
-                var progressByLesson = existingProgress
-                    .ToDictionary(progress => progress.LessonId);
-
-                bool isFirstVisit = existingProgress.Count == 0;
-
-                for (int i = 0; i < lessons.Count; i++)
-                {
-                    var lesson = lessons[i];
-
-                    if (existingLessonIds.Contains(lesson.LessonId))
-                        continue;
-
-                    // Determine if the newly added lesson should be Available
-                    bool shouldBeAvailable = isFirstVisit && i == 0;
-
-                    if (!shouldBeAvailable && i > 0)
-                    {
-                        int prevLessonId = lessons[i - 1].LessonId;
-                        if (progressByLesson.TryGetValue(prevLessonId, out var prevProg) &&
-                            (prevProg.Status == "Completed" || prevProg.Status == "Available"))
-                        {
-                            shouldBeAvailable = true;
-                        }
-                    }
-
-                    if (!shouldBeAvailable)
-                    {
-                        for (int j = i + 1; j < lessons.Count; j++)
-                        {
-                            int nextLessonId = lessons[j].LessonId;
-                            if (progressByLesson.TryGetValue(nextLessonId, out var nextProg) &&
-                                (nextProg.Status == "Completed" || nextProg.Status == "Available"))
-                            {
-                                shouldBeAvailable = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    string status = shouldBeAvailable ? "Available" : "Locked";
-
-                    _context.StudentProgress.Add(
-                        new StudentProgressModel
-                        {
-                            UserId = userId,
-                            LessonId = lesson.LessonId,
-                            Status = status,
-                            HighestScore = 0
-                        });
-                }
-
-                await _context.SaveChangesAsync();
-
-                var refreshedProgressByLesson = await _context.StudentProgress
-                    .AsNoTracking()
-                    .Where(progress =>
-                        progress.UserId == userId &&
-                        lessonIds.Contains(progress.LessonId))
-                    .ToDictionaryAsync(progress => progress.LessonId);
-
-                foreach (var lesson in lessons)
-                {
-                    if (refreshedProgressByLesson.TryGetValue(
-                        lesson.LessonId, out var progress))
-                    {
-                        lesson.Status = progress.Status;
-                        lesson.HighestScore = progress.HighestScore;
-                    }
-                }
-            }
-
-            var model = new StudentLessonMapViewModel
-            {
-                LearningPathId = learningPath.Id,
-                LearningPathTitle = learningPath.Title,
-                Lessons = lessons
-            };
-
-            return View(
-                "~/Views/Student/LearningPath/Lessons.cshtml",
-                model
-            );
         }
 
         // Display the lesson content only.
