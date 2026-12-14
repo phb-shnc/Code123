@@ -211,7 +211,7 @@ public class LessonsController(
         // Return the image URL to the browser.
         return Ok(new
         {
-            url = $"/uploads/lessons/{fileName}"
+            url = $"{Request.PathBase}/uploads/lessons/{fileName}"
         });
     }
 

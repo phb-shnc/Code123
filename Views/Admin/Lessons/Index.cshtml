@@ -33,22 +33,43 @@
     var error = "mt-1.5 block text-xs font-medium text-rose-400";
 }
 
-<!-- Custom Scrollbar & Modal Styling -->
+<!-- Custom Scrollbar, Modal, and Quill Image Styling -->
 <style>
     .custom-scrollbar::-webkit-scrollbar {
         width: 8px;
         height: 8px;
     }
+
     .custom-scrollbar::-webkit-scrollbar-track {
         background: rgba(15, 23, 42, 0.6);
         border-radius: 9999px;
     }
+
     .custom-scrollbar::-webkit-scrollbar-thumb {
         background: rgba(56, 189, 248, 0.3);
         border-radius: 9999px;
     }
+
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
         background: rgba(56, 189, 248, 0.5);
+    }
+
+    /* Quill Editor */
+    #lessonEditor .ql-editor {
+        min-height: 220px;
+        max-height: 420px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    /* Images inside Quill */
+    #lessonEditor .ql-editor img {
+        display: inline-block;
+        max-width: 100%;
+        max-height: 360px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
     }
 </style>
 
