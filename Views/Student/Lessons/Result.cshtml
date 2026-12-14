@@ -1,0 +1,222 @@
+﻿@model Code123.Models.StudentQuizResultViewModel
+
+@{
+    ViewData["Title"] = "Quiz Results";
+    ViewData["Active"] = "learning";
+    Layout = "~/Views/Student/Shared/_StudentLayout.cshtml";
+
+    string statusTitle = Model.Passed
+        ? "Challenge Completed!"
+        : "Keep Practicing!";
+
+    string statusDescription = Model.Passed
+        ? "Great work! You successfully passed this coding challenge."
+        : "You did not reach the passing score this time. Review the lesson and try again.";
+
+    int displayedScore = Math.Clamp(Model.Score, 0, 100);
+}
+
+<div class="mx-auto flex min-h-[calc(100vh-11rem)] w-full max-w-4xl flex-col justify-center py-8">
+
+    <!-- Result Header -->
+    <div class="text-center">
+
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400">
+            Coding Challenge
+        </p>
+
+        <h1 class="mt-2 text-2xl font-bold text-white sm:text-3xl">
+            Quiz Results
+        </h1>
+
+        <p class="mt-2 text-sm text-slate-400">
+            @Model.LessonTitle
+        </p>
+    </div>
+
+    <!-- Result Card -->
+    <section class="mt-8 overflow-hidden rounded-2xl border border-sky-500/20 bg-slate-900/80 shadow-xl shadow-black/20">
+
+        <!-- Status -->
+        <div class="border-b border-slate-700/70 p-6 text-center sm:p-8">
+
+            @if (Model.Passed)
+            {
+                <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/10">
+
+                    <svg class="h-10 w-10 text-emerald-400"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M5 12.5l4.5 4.5L19 7" />
+                    </svg>
+
+                </div>
+            }
+            else
+            {
+                <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-amber-400/30 bg-amber-500/10">
+
+                    <svg class="h-10 w-10 text-amber-400"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M12 9v3.75m0 3h.008v.008H12v-.008zM10.3 3.86L1.82 18.14A2 2 0 003.54 21h16.92a2 2 0 001.72-2.86L13.7 3.86a2 2 0 00-3.4 0z" />
+                    </svg>
+
+                </div>
+            }
+
+            <h2 class="mt-5 text-2xl font-bold text-white">
+                @statusTitle
+            </h2>
+
+            <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-400">
+                @statusDescription
+            </p>
+
+        </div>
+
+        <!-- Score -->
+        <div class="p-6 sm:p-8">
+
+            <div class="text-center">
+
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Your Final Score
+                </p>
+
+                <p class="mt-2 text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
+                    @displayedScore<span class="text-2xl text-slate-500">%</span>
+                </p>
+
+                <p class="mt-2 text-xs text-slate-500">
+                    Passing Score: @Model.PassingScore%
+                </p>
+            </div>
+
+            <!-- Score Progress -->
+            <div class="mt-6">
+
+                <div class="h-3 overflow-hidden rounded-full border border-slate-700/50 bg-slate-800"
+                     role="progressbar"
+                     aria-label="Final quiz score"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="@displayedScore">
+
+                    <div class="h-full rounded-full transition-all duration-700 @(Model.Passed ? "bg-gradient-to-r from-emerald-600 to-emerald-400" : "bg-gradient-to-r from-amber-600 to-amber-400")"
+                         style="width: @(displayedScore)%">
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Answer Summary -->
+            <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
+
+                <div class="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-4 text-center">
+
+                    <p class="text-2xl font-bold text-emerald-400">
+                        @Model.CorrectCount
+                    </p>
+
+                    <p class="mt-1 text-xs font-semibold text-slate-400">
+                        Correct Answers
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-red-400/20 bg-red-500/5 p-4 text-center">
+
+                    <p class="text-2xl font-bold text-red-400">
+                        @Model.IncorrectCount
+                    </p>
+
+                    <p class="mt-1 text-xs font-semibold text-slate-400">
+                        Incorrect Answers
+                    </p>
+                </div>
+            </div>
+
+            <p class="mt-3 text-center text-xs text-slate-500">
+                You answered @Model.CorrectCount out of @Model.TotalQuestions questions correctly.
+            </p>
+
+            <!-- Points Earned -->
+            <div class="mt-6 rounded-xl border border-amber-400/20 bg-amber-500/5 p-5">
+
+                <div class="flex items-center justify-between gap-3">
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                            Points Earned
+                        </p>
+
+                        <p class="mt-1 text-sm text-slate-400">
+                            @Model.PointsMessage
+                        </p>
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-2">
+
+                        <svg class="h-6 w-6 text-amber-400"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.7">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M12 3v2.25m6.364.636l-1.59 1.59M21 12h-2.25m-.636 6.364l-1.59-1.59M12 21v-2.25m-6.364-.636l1.59-1.59M3 12h2.25m.636-6.364l1.59 1.59M12 8.25a3.75 3.75 0 100 7.5 3.75 3.75 0 000-7.5z" />
+                        </svg>
+
+                        <span class="text-2xl font-extrabold text-amber-300">
+                            +@Model.PointsEarned
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lesson Progress -->
+            <div class="mt-4 rounded-xl border border-sky-400/20 bg-sky-500/5 p-5">
+
+                <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                    Learning Progress
+                </p>
+
+                <p class="mt-2 text-sm leading-6 text-slate-300">
+                    @Model.ProgressMessage
+                </p>
+            </div>
+
+            <!-- Back to Learning Paths -->
+            <div class="mt-8 flex justify-center">
+
+                <a asp-area="Student"
+                   asp-controller="LearningPath"
+                   asp-action="Lessons"
+                   asp-route-id="@Model.LearningPathId"
+                   class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/40 bg-sky-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400 sm:w-auto">
+
+                    Back to Learning Paths
+
+                    <svg class="h-4 w-4"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                    </svg>
+
+                </a>
+            </div>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,632 @@
+﻿@{
+    var path = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
+    var active = ViewData["Active"] as string ?? "";
+
+    // Determine the active navigation item from the current URL.
+    if (path.StartsWith("/student/dashboard"))
+        active = "dashboard";
+    else if (path.StartsWith("/student/learningpath"))
+        active = "learning";
+    else if (path.StartsWith("/student/leaderboard"))
+        active = "leaderboard";
+
+    var nav = new (string Key, string Label, string Href, string Icon, bool Enabled)[]
+    {
+        (
+            "dashboard", 
+            "Dashboard", 
+            "/Student/Dashboard",
+            "M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25",
+             true
+        ),
+        (
+            "learning", 
+            "Learning Paths", 
+            "/Student/LearningPath",
+            "M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z", 
+            true
+        ),
+        (
+            "leaderboard", 
+            "Leaderboard",
+            "/Student/Leaderboard",
+            "M8.25 6.75h7.5M8.25 10.5h7.5m-7.5 3.75h4.5M3.75 5.25A2.25 2.25 0 016 3h12a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0118 21H6a2.25 2.25 0 01-2.25-2.25V5.25z", 
+            true
+        )
+    };
+
+    var displayName = User.FindFirst("FullName")?.Value
+        ?? User.Identity?.Name
+        ?? "Student";
+
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>@(ViewData["Title"] ?? "Student") - CodeQuest</title>
+    <link rel="icon" type="image/png" href="~/images/codequest-favicon.png" asp-append-version="true" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap"
+          rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Hanken Grotesk"', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body.student-body {
+            background: #090d16 url('/images/bg-splash.jpg') no-repeat center center fixed !important;
+            background-size: cover !important;
+            color: #ffffff;
+        }
+
+        .student-sidebar {
+            background: rgba(15, 28, 54, 0.75);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-right: 1px solid rgba(56, 189, 248, 0.2);
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        .nav-item-pill {
+            transition: all 0.2s ease;
+        }
+
+        .nav-item-active {
+            background: rgba(15, 28, 54, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Allows the astronaut to overlap the sidebar and main content. */
+        .sidebar-astronaut {
+            position: fixed;
+            left: calc(16rem - 125px);
+            top: auto;
+            bottom: 0;
+            transform: none;
+            width: 250px;
+            max-width: none;
+            height: auto;
+            pointer-events: none;
+            opacity: 0.75;
+            z-index: 25;
+            filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.2));
+        }
+
+        /* Keeps the main content above the astronaut image. */
+        .student-main {
+            position: relative;
+            z-index: 30;
+        }
+
+        /* Keeps the mobile header fixed at the top of the screen. */
+        .student-mobile-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+        }
+
+        /* Positions the desktop header beside the sidebar. */
+        .student-desktop-header {
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: 16rem;
+            z-index: 40;
+            background: rgba(9, 13, 22, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        /* Removes desktop-only decorations on smaller screens. */
+        @@media (max-width: 767px) {
+            .sidebar-astronaut {
+                display: none;
+            }
+
+            .student-desktop-header {
+                display: none;
+            }
+        }
+
+        .input-validation-error {
+            border-color: #b91c1c;
+            background-color: #fef2f2;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen student-body font-sans antialiased">
+
+<!-- Mobile Header -->
+<header class="admin-mobile-header flex items-center justify-between border-b border-sky-500/20 bg-slate-900/90 px-4 py-3 backdrop-blur-md md:hidden">
+
+    <!-- Logo -->
+    <div class="flex items-center">
+        <img src="~/images/codequest-stacked-logo.png"
+             alt="CodeQuest"
+             class="h-9 w-auto" />
+    </div>
+
+    <!-- Mobile Header Controls -->
+    <div class="flex items-center gap-2">
+
+        <!-- Profile Popup -->
+        <button type="button"
+                id="mobileProfilePopupTrigger"
+                title="View Profile"
+                aria-label="View Profile"
+                aria-haspopup="dialog"
+                aria-controls="profilePopup"
+                class="flex h-9 w-9 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
+
+            <svg class="h-5 w-5"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+        </button>
+
+        <!-- Logout -->
+        <form asp-area=""
+              asp-controller="Auth"
+              asp-action="Logout"
+              method="post"
+              class="inline-flex">
+
+            <button type="submit"
+                    aria-label="Log out"
+                    class="flex h-9 w-9 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+
+                <svg class="h-5 w-5"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="2.5">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                </svg>
+            </button>
+        </form>
+
+        <!-- Navigation Toggle -->
+        <button type="button"
+                id="navToggle"
+                aria-label="Toggle navigation"
+                aria-controls="sidebar"
+                class="rounded-md p-2 text-slate-300 hover:bg-slate-800 focus:outline-none">
+
+            <svg class="h-6 w-6"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="1.5">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            </svg>
+        </button>
+
+    </div>
+</header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+           class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col student-sidebar transition-transform duration-300 md:translate-x-0 md:z-20">
+
+        <!-- Logo -->
+        <div class="flex shrink-0 flex-col items-center px-6 pb-2 pt-6 text-center">
+            <img src="~/images/codequest-stacked-logo.png"
+                 alt="CODE QUEST"
+                 class="h-auto w-36" />
+        </div>
+
+        <!-- Back to Admin Dashboard -->
+        @if (isAdmin)
+        {
+            <div class="px-6 pb-4 shrink-0">
+                <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })"
+                   class="flex items-center text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors">
+                    <span class="mr-1.5 text-sm">&larr;</span> Back to Admin Dashboard
+                </a>
+            </div>
+        }
+
+        <!-- Student Information -->
+        <div class="shrink-0 border-b border-sky-500/10 px-6 pb-5 pt-3">
+
+            <div class="flex items-center gap-3">
+
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30">
+
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.8">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </div>
+
+                <div class="min-w-0">
+
+                    <p class="text-xs text-slate-400">
+                        Signed in as
+                    </p>
+
+                    <p class="truncate text-sm font-semibold text-white"
+                       title="@displayName">
+                        @displayName
+                    </p>
+
+                    @if (isAdmin)
+                    {
+                        <span class="mt-1 inline-block rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                            Admin Preview
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="mt-1 inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-300">
+                            Student
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Navigation -->
+        <nav class="mt-3 flex-1 space-y-2 overflow-y-auto px-4 pb-8"
+             aria-label="Student navigation">
+
+            @foreach (var item in nav)
+            {
+                bool isActive = active == item.Key;
+
+                if (item.Enabled)
+                {
+                    <a href="@item.Href"
+                       class="nav-item-pill flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm font-medium @(isActive ? "nav-item-active font-semibold text-sky-300" : "text-slate-300 hover:bg-slate-800/50 hover:text-white")"
+                       aria-current="@(isActive ? "page" : null)">
+
+                        <svg class="h-5 w-5 shrink-0 @(isActive ? "text-sky-400" : "text-slate-400")"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.5">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="@item.Icon" />
+                        </svg>
+
+                        @item.Label
+                    </a>
+                }
+                else
+                {
+                    <span title="This section is not available yet."
+                          aria-disabled="true"
+                          class="flex cursor-not-allowed items-center justify-between rounded-xl px-4 py-3 text-sm text-slate-500">
+
+                        @item.Label
+
+                        <span class="text-xs">Coming soon</span>
+                    </span>
+                }
+            }
+        </nav>
+    </aside>
+
+    <!-- Astronaut decoration is outside the sidebar to prevent clipping. -->
+    <img src="~/images/astronaut.png"
+         alt="Astronaut"
+         class="sidebar-astronaut" />
+
+    <!-- Main Content -->
+    <main class="student-main min-h-screen md:ml-64">
+
+        <!-- Fixed Desktop Header -->
+        <div class="student-desktop-header hidden md:block">
+
+            <header class="relative flex items-center justify-between px-8 pb-2 pt-6">
+
+                <div></div>
+
+                <!-- UFO Decoration -->
+                <div class="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2">
+                    <img src="~/images/ufo.png"
+                         alt="UFO Graphic"
+                         class="w-28 opacity-95 drop-shadow-[0_0_20px_rgba(56,189,248,0.6)]" />
+                </div>
+
+                <!-- Header Controls -->
+                <div class="ml-auto flex items-center gap-4">
+
+                    <!-- Profile Popup Button -->
+                    <button type="button"
+                            id="profilePopupTrigger"
+                            title="View Profile"
+                            aria-label="View Profile"
+                            aria-haspopup="dialog"
+                            aria-controls="profilePopup"
+                            class="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
+
+                        <svg class="h-5 w-5"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="2">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </button>
+
+                    <!-- Logout -->
+                    <form asp-area=""
+                          asp-controller="Auth"
+                          asp-action="Logout"
+                          method="post"
+                          class="inline-flex">
+
+                        <button type="submit"
+                                aria-label="Log out"
+                                class="flex h-10 w-10 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+
+                            <svg class="h-5 w-5 text-white"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2.5">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <!-- Header Divider -->
+            <div class="w-full border-b border-sky-500/20"></div>
+        </div>
+
+        <!-- Page Content -->
+        <div class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-20 sm:px-8 md:pt-24">
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Profile Popup -->
+    <div id="profilePopup"
+         class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="profilePopupTitle">
+
+        <div class="w-full max-w-md overflow-hidden rounded-2xl border border-sky-400/20 bg-slate-900 shadow-2xl shadow-black/50">
+
+            <!-- Popup Header -->
+            <div class="flex items-center justify-between border-b border-slate-700 px-6 py-5">
+
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                        Account Information
+                    </p>
+
+                    <h2 id="profilePopupTitle"
+                        class="mt-1 text-xl font-bold text-white">
+                        My Profile
+                    </h2>
+                </div>
+
+                <button type="button"
+                        id="closeProfilePopup"
+                        aria-label="Close profile popup"
+                        class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
+
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Profile Information -->
+            <div class="space-y-5 p-6">
+
+                <div class="flex items-center gap-4">
+
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-sky-400/30 bg-sky-500/20 text-sky-300">
+
+                        <svg class="h-7 w-7"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.7">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+
+                    <div class="min-w-0">
+                        <h3 id="profileName"
+                            class="truncate text-lg font-bold text-white">
+                            Loading...
+                        </h3>
+
+                        <p id="profileUsername"
+                           class="truncate text-sm text-sky-400">
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-4 rounded-xl border border-slate-700 bg-slate-950/50 p-4">
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Email Address
+                        </p>
+
+                        <p id="profileEmail"
+                           class="mt-1 break-all text-sm text-slate-200">
+                            Loading...
+                        </p>
+                    </div>
+
+                    <div class="border-t border-slate-700 pt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Member Since
+                        </p>
+
+                        <p id="profileMemberSince"
+                           class="mt-1 text-sm text-slate-200">
+                            Loading...
+                        </p>
+                    </div>
+                </div>
+
+                <p id="profileError"
+                   class="hidden text-sm text-red-400"
+                   role="alert">
+                    Unable to load profile information. Please try again.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Navigation Script -->
+    <script>
+        const navToggle = document.getElementById("navToggle");
+        const sidebar = document.getElementById("sidebar");
+
+        navToggle?.addEventListener("click", function () {
+            sidebar.classList.toggle("-translate-x-full");
+        });
+    </script>
+
+    <!-- Profile Popup Script -->
+    <script>
+        (() => {
+            const triggers = [
+            document.getElementById("profilePopupTrigger"),
+            document.getElementById("mobileProfilePopupTrigger")
+        ].filter(Boolean);
+
+        const popup = document.getElementById("profilePopup");
+        const closeButton = document.getElementById("closeProfilePopup");
+
+        if (triggers.length === 0 || !popup || !closeButton) {
+            return;
+        }
+
+        const profileUrl = '@(Url.Action("Details", "Profile", new { area = "Student" }))';
+            async function openProfilePopup() {
+                popup.classList.remove("hidden");
+                popup.classList.add("flex");
+
+                document.getElementById("profileName").textContent = "Loading...";
+                document.getElementById("profileUsername").textContent = "";
+                document.getElementById("profileEmail").textContent = "Loading...";
+                document.getElementById("profileMemberSince").textContent = "";
+                document.getElementById("profileError").classList.add("hidden");
+
+                try {
+                    const response = await fetch(profileUrl, {
+                        method: "GET",
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Profile request failed.");
+                    }
+
+                    const data = await response.json();
+
+                    document.getElementById("profileName").textContent = data.name;
+                    document.getElementById("profileUsername").textContent = "@@" + data.username;
+                    document.getElementById("profileEmail").textContent = data.email;
+                    document.getElementById("profileMemberSince").textContent = data.memberSince;
+
+                } catch (error) {
+                    document.getElementById("profileError").classList.remove("hidden");
+                    document.getElementById("profileName").textContent = "Profile unavailable";
+                    document.getElementById("profileEmail").textContent = "";
+                }
+            }
+
+            function closeProfilePopup() {
+                popup.classList.add("hidden");
+                popup.classList.remove("flex");
+            }
+
+            triggers.forEach(trigger => {
+                trigger.addEventListener("click", openProfilePopup);
+            });          
+        
+            closeButton.addEventListener("click", closeProfilePopup);
+
+            popup.addEventListener("click", function (event) {
+                if (event.target === popup) {
+                    closeProfilePopup();
+                }
+            });
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && !popup.classList.contains("hidden")) {
+                    closeProfilePopup();
+                }
+            });
+        })();
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

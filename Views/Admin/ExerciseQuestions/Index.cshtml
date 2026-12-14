@@ -1,0 +1,1005 @@
+﻿@model IEnumerable<Code123.Models.ExerciseQuestionModel>
+
+@{
+    ViewData["Title"] = "Exercise Questions";
+    ViewData["Active"] = "exercises";
+    Layout = "~/Views/Admin/Shared/_AdminLayout.cshtml";
+
+    var groups = Model
+        .GroupBy(question => new
+        {
+            LearningPathId = question.LessonsModel?.UnitsModel?.LearningPathId ?? 0,
+            LearningPathTitle = question.LessonsModel?.UnitsModel?.LearningPathsModel?.Title ?? "Unknown Learning Path"
+        })
+        .OrderBy(group => group.Key.LearningPathId);
+
+    bool reopenModal = ViewBag.OpenModal == true;
+    bool modalIsEdit = ViewBag.ModalIsEdit == true;
+    int failedId = ViewBag.FailedId is int failedQuestionId ? failedQuestionId : 0;
+
+    int selectedLessonId =
+        ViewBag.SelectedLessonId is int lessonId ? lessonId : 0;
+
+    string? selectedLessonTitle =
+        ViewBag.SelectedLessonTitle as string;
+
+    string? selectedUnitTitle =
+        ViewBag.SelectedUnitTitle as string;
+
+    string? selectedLearningPathTitle =
+        ViewBag.SelectedLearningPathTitle as string;
+
+    string failedCorrectAnswer =
+        ViewData.ModelState["CorrectAnswer"]?.AttemptedValue ?? "";
+
+    var input = "mt-2 block w-full rounded-2xl border border-sky-500/20 bg-slate-900/80 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400 shadow-inner";
+    var label = "block text-sm font-bold text-white mb-1";
+    var error = "mt-1.5 block text-xs font-medium text-rose-400";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+      rel="stylesheet" />
+
+<!-- Custom Scrollbar & Modal Styling -->
+<style>
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.6);
+        border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(56, 189, 248, 0.3);
+        border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: rgba(56, 189, 248, 0.5);
+    }
+
+    #questionEditor,
+    #questionEditor .ql-editor {
+        min-height: 180px;
+    }
+
+    #questionEditor .ql-editor {
+        font-size: 14px;
+        line-height: 1.7;
+        color: #ffffff;
+    }
+
+    #questionEditor .ql-editor pre.ql-syntax {
+        background-color: #0f172a;
+        color: #38bdf8;
+        border-radius: 8px;
+        padding: 12px;
+        border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+</style>
+
+<!-- Page Header & Action Bar -->
+<div class="mb-8 pt-10 sm:pt-12 flex flex-wrap items-center justify-between gap-4">
+    <div>
+        <h1 class="text-4xl font-extrabold text-white tracking-wide drop-shadow-[0_0_20px_rgba(255,255,255,0.5)]">
+            Exercises & Questions
+        </h1>
+        <p class="mt-1 text-slate-300 text-sm">
+            The question pool powering lessons, quizzes and battles
+        </p>
+    </div>
+
+    <button type="button"
+            onclick="openCreateModal()"
+            class="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all">
+        + Add Question
+    </button>
+</div>
+
+@if (selectedLessonId > 0)
+{
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-slate-900/80 backdrop-blur-md p-4 shadow-lg">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                Currently viewing Lesson
+            </p>
+
+            <p class="mt-1 font-bold text-white text-base">
+                @selectedLessonTitle
+            </p>
+
+            <p class="text-xs text-slate-300">
+                @selectedLearningPathTitle / @selectedUnitTitle
+            </p>
+        </div>
+
+        <a asp-area="Admin"
+           asp-controller="ExerciseQuestions"
+           asp-action="Index"
+           class="text-sm font-medium text-sky-300 hover:text-sky-200 transition-colors">
+            View all questions
+        </a>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md px-6 py-12 text-center text-slate-400 shadow-xl">
+        Nothing here yet. Create your first exercise question.
+    </div>
+}
+else
+{
+    @foreach (var pathGroup in groups)
+    {
+        string lpTitle = pathGroup.Key.LearningPathTitle;
+        string iconLetter = !string.IsNullOrEmpty(lpTitle) ? lpTitle.Substring(0, 1).ToUpper() : "C";
+        string avatarBg = lpTitle?.Contains("Python") == true ? "bg-purple-500/30 border-purple-400/40 text-purple-300" :
+                          lpTitle?.Contains("Java") == true ? "bg-amber-500/30 border-amber-400/40 text-amber-300" :
+                          "bg-sky-500/30 border-sky-400/40 text-sky-300";
+
+        <section class="mb-10">
+            <!-- Learning Path Header Banner -->
+            <div class="mb-4 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border @avatarBg shadow-md">
+                    @iconLetter
+                </div>
+                <h2 class="text-xl font-bold text-white">
+                    @pathGroup.Key.LearningPathTitle
+                </h2>
+            </div>
+
+            @{
+                var unitGroups = pathGroup
+                    .GroupBy(question => new
+                    {
+                        UnitId = question.LessonsModel?.UnitId ?? 0,
+                        UnitTitle = question.LessonsModel?.UnitsModel?.Title ?? "Unknown Unit"
+                    })
+                    .OrderBy(group => group.Key.UnitId);
+            }
+
+            @foreach (var unitGroup in unitGroups)
+            {
+                <div class="mb-6 ml-2 sm:ml-4">
+                    <h3 class="mb-3 text-sm font-semibold tracking-wide uppercase text-sky-400">
+                        @unitGroup.Key.UnitTitle
+                    </h3>
+
+                    @{
+                        var lessonGroups = unitGroup
+                            .GroupBy(question => new
+                            {
+                                LessonId = question.LessonId,
+                                LessonTitle = question.LessonsModel?.Title ?? "Unknown Lesson"
+                            })
+                            .OrderBy(group => group.Key.LessonId);
+                    }
+
+                    @foreach (var lessonGroup in lessonGroups)
+                    {
+                        <div id="lesson-@lessonGroup.Key.LessonId"
+                             class="mb-6 ml-2 sm:ml-4 scroll-mt-6">
+                            
+                            <!-- Questions Data Table Container -->
+                            <div class="overflow-x-auto rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md shadow-xl">
+                                <table class="min-w-full divide-y divide-slate-800/60 text-sm text-slate-200">
+                                    <thead class="border-b border-sky-500/20 bg-slate-950/40 text-slate-400 text-left">
+                                        <tr>
+                                            <th class="px-6 py-4 font-semibold">Type</th>
+                                            <th class="px-6 py-4 font-semibold">Lesson</th>
+                                            <th class="px-6 py-4 font-semibold">Difficulty</th>
+                                            <th class="px-6 py-4 font-semibold">Points</th>
+                                            <th class="px-6 py-4 text-right font-semibold">Action</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody class="divide-y divide-slate-800/60">
+                                        @foreach (var question in lessonGroup)
+                                        {
+                                            var optionCount = 0;
+
+                                            try
+                                            {
+                                                optionCount = System.Text.Json.JsonSerializer
+                                                    .Deserialize<string[]>(question.Options)?.Length ?? 0;
+                                            }
+                                            catch
+                                            {
+                                                optionCount = 0;
+                                            }
+
+                                            <tr class="hover:bg-slate-800/30 transition-colors">
+
+                                                <!-- Type Pill Badge -->
+                                                <td class="px-6 py-4">
+                                                    @if (question.QuestionType == "FillInTheBlanks")
+                                                    {
+                                                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-purple-600/30 border border-purple-400/40 text-purple-300">
+                                                            Fill in the Blank
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-indigo-600/30 border border-indigo-400/40 text-indigo-300">
+                                                            Multiple Choice
+                                                        </span>
+                                                    }
+                                                </td>
+
+                                                <!-- Lesson Title -->
+                                                <td class="px-6 py-4 font-bold text-white">
+                                                    @lessonGroup.Key.LessonTitle
+                                                </td>
+
+                                                <!-- Difficulty Level Pill -->
+                                                <td class="px-6 py-4">
+                                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                                        Beginner <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                                    </span>
+                                                </td>
+
+                                                <!-- Points with Star Icon -->
+                                                <td class="px-6 py-4 font-medium text-amber-300 flex items-center gap-1.5 pt-5">
+                                                    <span>✨</span> 20
+                                                </td>
+
+                                                <!-- Actions Icons (View, Edit, Delete) -->
+                                                <td class="px-6 py-4 text-right">
+                                                    <div class="flex items-center justify-end gap-2">
+
+                                                        <!-- Edit Button -->
+                                                        <button type="button"
+                                                                aria-label="Edit Question"
+                                                                class="p-2 rounded-lg text-sky-400 hover:bg-sky-500/10 hover:text-sky-300 transition-colors"
+                                                                title="Edit Question"
+                                                                data-edit
+                                                                data-id="@question.Id"
+                                                                data-lesson-id="@question.LessonId"
+                                                                data-learning-path-id="@(question.LessonsModel?.UnitsModel?.LearningPathId ?? 0)"
+                                                                data-unit-id="@(question.LessonsModel?.UnitId ?? 0)"
+                                                                data-question-type="@question.QuestionType"
+                                                                data-question="@question.QuestionText"
+                                                                data-options="@question.Options"
+                                                                data-correct-answer="@question.CorrectAnswer"
+                                                                data-code-snippet="@question.CodeSnippet"
+                                                                data-blank-answers="@question.BlankAnswers">
+                                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                                                            </svg>
+                                                        </button>
+
+                                                        <!-- Delete Button -->
+                                                        <button type="button"
+                                                                aria-label="Delete Question"
+                                                                data-delete-url="@Url.Action("Delete", "ExerciseQuestions", new { area = "Admin", id = question.Id })"
+                                                                data-delete-name="@question.QuestionText"
+                                                                class="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
+                                                                title="Delete Question">
+                                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                                            </svg>
+                                                        </button>
+
+                                                    </div>
+                                                </td>
+
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+}
+
+<!-- Custom Modal Overlay with Floating Graphics -->
+<div id="questionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden">
+
+    <!-- Modal Dialog Box Container -->
+    <div class="relative w-full max-w-3xl rounded-3xl border border-sky-300/60 bg-[#202325]/95 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65)] my-8 max-h-[90vh] flex flex-col overflow-visible">
+
+        <!-- Top-Left UFO Graphic -->
+        <img src="~/images/ufo-form.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -left-16 -top-14 z-30 w-36 select-none drop-shadow-[0_10px_25px_rgba(56,189,248,0.35)] sm:-left-20 sm:-top-16 sm:w-44" />
+
+        <!-- Bottom-Right Running Astronaut Graphic -->
+        <img src="~/images/astronaut-running.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -bottom-12 -right-16 z-30 w-32 select-none drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:-bottom-14 sm:-right-22 sm:w-40" />
+
+        <!-- Modal Header -->
+        <div class="relative z-10 flex items-center justify-between border-b border-sky-500/20 px-8 py-6 bg-slate-950/40 rounded-t-3xl shrink-0">
+            <div>
+                <h2 id="questionModalTitle" class="text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]">
+                    Exercise Question
+                </h2>
+                <p class="mt-1 text-sm text-slate-300">
+                    Fill in the details to add or update an exercise question.
+                </p>
+            </div>
+
+            <button type="button"
+                    onclick="closeQuestionModal()"
+                    class="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                    aria-label="Close modal">
+                ✕
+            </button>
+        </div>
+
+        <!-- Modal Form with Custom Scrollbar for inner body -->
+        <form id="questionForm"
+              method="post"
+              action="@Url.Action("Create", "ExerciseQuestions", new { area = "Admin" })"
+              class="relative z-10 p-8 sm:p-10 overflow-y-auto custom-scrollbar flex-1 space-y-5">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
+            </div>
+
+            <div class="space-y-4">
+
+                <!-- Learning Path -->
+                <div>
+                    <label for="learningPathInput" class="@label">Learning Path</label>
+                    <select id="learningPathInput"
+                        asp-items="ViewBag.LearningPathId"
+                        data-units-url="@Url.Action("GetUnitsByLearningPath", "ExerciseQuestions", new { area = "Admin" })"
+                        class="@input"
+                        disabled="@(selectedLessonId > 0 ? "disabled" : null)">
+                        <option value="" class="bg-slate-900">Select a learning path</option>
+                    </select>
+                </div>
+
+                <!-- Unit -->
+                <div>
+                    <label for="unitInput" class="@label">Unit</label>
+                    <select id="unitInput"
+                            asp-items="ViewBag.UnitId"
+                            data-lessons-url="@Url.Action("GetLessonsByUnit", "ExerciseQuestions", new { area = "Admin" })"
+                            class="@input"
+                            disabled>
+                        <option value="" class="bg-slate-900">Select a unit</option>
+                    </select>
+                </div>
+
+                <!-- Lesson -->
+                <div>
+                    <label asp-for="@(new Code123.Models.ExerciseQuestionModel().LessonId)" class="@label">Lesson</label>
+                    <select asp-for="@(new Code123.Models.ExerciseQuestionModel().LessonId)"
+                            name="LessonId"
+                            id="lessonInput"
+                            asp-items="ViewBag.LessonId"
+                            class="@input"
+                            disabled>
+                        <option value="" class="bg-slate-900">Select a lesson</option>
+                    </select>
+                    <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().LessonId)" class="@error"></span>
+                    @if (selectedLessonId > 0)
+                    {
+                        <input type="hidden" name="LessonId" value="@selectedLessonId" />
+                    }
+                </div>
+
+                <!-- Question Type -->
+                <div>
+                    <label asp-for="@(new Code123.Models.ExerciseQuestionModel().QuestionType)" class="@label">Question Type</label>
+                    <select asp-for="@(new Code123.Models.ExerciseQuestionModel().QuestionType)" name="QuestionType"
+                            id="questionTypeInput"
+                            class="@input">
+                        <option value="MultipleChoice" class="bg-slate-900">Multiple Choice</option>
+                        <option value="FillInTheBlanks" class="bg-slate-900">Fill in the Blanks</option>
+                    </select>
+                    <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().QuestionType)" class="@error"></span>
+                </div>
+
+                <!-- Question Instructions -->
+                <div>
+                    <label asp-for="@(new Code123.Models.ExerciseQuestionModel().QuestionText)" class="@label">Question Instructions</label>
+
+                    <div class="overflow-hidden rounded-2xl border border-sky-500/20 bg-slate-950/60 shadow-xl mt-2">
+                        <div id="questionToolbar" class="flex flex-wrap items-center gap-1 border-b border-sky-500/20 bg-slate-900/90 p-2 text-slate-200">
+                            <span class="ql-formats">
+                                <select class="ql-header bg-slate-800 text-white border border-sky-500/30 rounded px-1">
+                                    <option selected></option>
+                                    <option value="2">Heading 2</option>
+                                    <option value="3">Heading 3</option>
+                                </select>
+                            </span>
+
+                            <span class="ql-formats">
+                                <button type="button" class="ql-bold"></button>
+                                <button type="button" class="ql-italic"></button>
+                                <button type="button" class="ql-underline"></button>
+                            </span>
+
+                            <span class="ql-formats">
+                                <button type="button" class="ql-list" value="ordered"></button>
+                                <button type="button" class="ql-list" value="bullet"></button>
+                            </span>
+
+                            <span class="ql-formats">
+                                <button type="button" class="ql-code"></button>
+                                <button type="button" class="ql-code-block"></button>
+                                <button type="button" class="ql-clean"></button>
+                            </span>
+                        </div>
+
+                        <div id="questionEditor"
+                             class="min-h-[180px] bg-slate-900/80 text-white p-3 text-sm">
+                        </div>
+                    </div>
+
+                    <textarea asp-for="@(new Code123.Models.ExerciseQuestionModel().QuestionText)"
+                              name="QuestionText"
+                              id="questionTextInput"
+                              maxlength="50000"
+                              class="hidden"></textarea>
+
+                    <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().QuestionText)" class="@error"></span>
+
+                    <p class="mt-2 text-xs text-slate-400">
+                        Enter the question instructions. For example:
+                        Complete the missing parts of the following code.
+                    </p>
+                </div>
+
+                <!-- Multiple Choice Fields -->
+                <div id="multipleChoiceFields" class="space-y-4">
+
+                    <div>
+                        <label class="@label">
+                            Options
+                        </label>
+
+                        <textarea id="optionsInput"
+                                  rows="5"
+                                  maxlength="4000"
+                                  class="@input"
+                                  placeholder="Enter one option per line&#10;Example:&#10;A&#10;B&#10;C&#10;D"></textarea>
+
+                        <input asp-for="@(new Code123.Models.ExerciseQuestionModel().Options)" name="Options" type="hidden" id="optionsJson" />
+
+                        <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().Options)" class="@error"></span>
+
+                        <p class="mt-2 text-xs text-slate-400">
+                            Enter one option per line. At least two non-empty options are required.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label asp-for="@(new Code123.Models.ExerciseQuestionModel().CorrectAnswer)" class="@label">Correct Answer</label>
+
+                        <select asp-for="@(new Code123.Models.ExerciseQuestionModel().CorrectAnswer)" name="CorrectAnswer"
+                                id="correctAnswerInput"
+                                data-val="false"
+                                class="@input">
+                            <option value="" class="bg-slate-900">Select the correct answer</option>
+                        </select>
+
+                        <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().CorrectAnswer)" class="@error"></span>
+                    </div>
+
+                </div>
+
+                <!-- Fill in the Blanks Fields -->
+                <div id="fillInTheBlanksFields" class="hidden space-y-4">
+
+                    <div>
+                        <label asp-for="@(new Code123.Models.ExerciseQuestionModel().CodeSnippet)" class="@label">Code Snippet</label>
+
+                        <textarea asp-for="@(new Code123.Models.ExerciseQuestionModel().CodeSnippet)" name="CodeSnippet"
+                                  id="codeSnippetInput"
+                                  rows="10"
+                                  maxlength="50000"
+                                  spellcheck="false"
+                                  class="w-full rounded-2xl border border-sky-500/20 bg-slate-950/80 px-4 py-3 font-mono text-sm text-white placeholder-slate-400 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400 shadow-inner"
+                                  placeholder="public class Main&#10;{&#10;    public static void main(String[] args)&#10;    {&#10;        int {{blank}} = 10;&#10;    }&#10;}"></textarea>
+
+                        <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().CodeSnippet)" class="@error"></span>
+
+                        <p class="mt-2 text-xs text-slate-400">
+                            Use {{blank}} wherever a student must enter an answer.
+                            Each placeholder represents one blank.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="@label">
+                            Correct Answers
+                        </label>
+
+                        <textarea id="blankAnswersInput"
+                                  rows="5"
+                                  class="@input"
+                                  placeholder="Enter one correct answer per line&#10;Example:&#10;number&#10;System.out.println&#10;10"></textarea>
+
+                        <input asp-for="@(new Code123.Models.ExerciseQuestionModel().BlankAnswers)" name="BlankAnswers"
+                               type="hidden"
+                               id="blankAnswersJson" />
+
+                        <span asp-validation-for="@(new Code123.Models.ExerciseQuestionModel().BlankAnswers)" class="@error"></span>
+
+                        <p class="mt-2 text-xs text-slate-400">
+                            Enter one answer per line, following the order of the blanks in the code.
+                            The number of answers must match the number of placeholders.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-end gap-4 border-t border-slate-800 pt-5 mt-4">
+                <a href="javascript:void(0)"
+                   onclick="closeQuestionModal()"
+                   class="rounded-full bg-[#6c92b0] px-8 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#5b809d]">
+                    Cancel
+                </a>
+
+                <button type="submit"
+                        class="rounded-full bg-white px-7 py-2.5 text-sm font-bold text-slate-900 shadow-md transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    Save Question
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+
+<script>
+    const questionModal = document.getElementById("questionModal");
+    const questionForm = document.getElementById("questionForm");
+
+    // Learning Path, Unit, and Lesson dropdowns
+    const learningPathSelect = document.getElementById("learningPathInput");
+    const unitSelect = document.getElementById("unitInput");
+    const lessonSelect = document.getElementById("lessonInput");
+
+    const unitsEndpoint = learningPathSelect.dataset.unitsUrl;
+    const lessonsEndpoint = unitSelect.dataset.lessonsUrl;
+    // Determine whether this is the View All page or a specific lesson page.
+    const isSpecificLessonPage = @(selectedLessonId > 0 ? "true" : "false");
+
+    // Keep the dropdown selections originally rendered by the server.
+    const initialLearningPathId = learningPathSelect.value;
+    const initialUnitId = unitSelect.value;
+    const initialLessonId = "@(selectedLessonId > 0 ? selectedLessonId.ToString() : "")" || lessonSelect.value;
+    // Reset a dropdown and display its placeholder
+    function resetDropdown(dropdown, placeholder) {
+        dropdown.innerHTML = "";
+
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = placeholder;
+
+        dropdown.appendChild(option);
+    }
+
+    // Load Units belonging to the selected Learning Path
+    async function loadUnits(learningPathId, selectedUnitId = "") {
+        resetDropdown(unitSelect, "Select a unit");
+        resetDropdown(lessonSelect, "Select a lesson");
+
+        unitSelect.disabled = true;
+        lessonSelect.disabled = true;
+
+        if (!learningPathId) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `${unitsEndpoint}?learningPathId=${encodeURIComponent(learningPathId)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load units.");
+            }
+
+            const units = await response.json();
+
+            units.forEach(unit => {
+                const option = document.createElement("option");
+                option.value = unit.id;
+                option.textContent = unit.title;
+
+                unitSelect.appendChild(option);
+            });
+
+            if (selectedUnitId) {
+                unitSelect.value = String(selectedUnitId);
+            }
+
+            unitSelect.disabled = isSpecificLessonPage || unitSelect.options.length <= 1;
+        } catch (error) {
+            console.error("Error loading units:", error);
+        }
+    }
+
+    // Load Lessons belonging to the selected Unit
+    async function loadLessons(unitId, selectedLessonId = "") {
+        resetDropdown(lessonSelect, "Select a lesson");
+        lessonSelect.disabled = true;
+
+        if (!unitId) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `${lessonsEndpoint}?unitId=${encodeURIComponent(unitId)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load lessons.");
+            }
+
+            const lessons = await response.json();
+
+            lessons.forEach(lesson => {
+                const option = document.createElement("option");
+                option.value = lesson.id;
+                option.textContent = lesson.title;
+
+                lessonSelect.appendChild(option);
+            });
+
+            if (selectedLessonId) {
+                lessonSelect.value = String(selectedLessonId);
+            }
+
+            lessonSelect.disabled = isSpecificLessonPage || lessonSelect.options.length <= 1;        } catch (error) {
+            console.error("Error loading lessons:", error);
+        }
+    }
+
+    // Select the complete Learning Path > Unit > Lesson hierarchy
+    async function setLessonDropdowns(learningPathId, unitId, lessonId) {
+        learningPathSelect.value = String(learningPathId || "");
+
+        await loadUnits(learningPathSelect.value, unitId);
+
+        if (unitSelect.value) {
+            await loadLessons(unitSelect.value, lessonId);
+        }
+    }
+
+    // When the Learning Path changes, reset Unit and Lesson
+    learningPathSelect.addEventListener("change", async function () {
+        await loadUnits(this.value);
+    });
+
+    // When the Unit changes, reset and load its Lessons
+    unitSelect.addEventListener("change", async function () {
+        await loadLessons(this.value);
+    });
+
+    const createUrl = '@Url.Action("Create", "ExerciseQuestions", new { area = "Admin" })';
+    const editBaseUrl = '@Url.Action("Edit", "ExerciseQuestions", new { area = "Admin" })';
+
+    const questionTextInput = document.getElementById("questionTextInput");
+    const questionTypeInput = document.getElementById("questionTypeInput");
+
+    const multipleChoiceFields = document.getElementById("multipleChoiceFields");
+    const fillInTheBlanksFields = document.getElementById("fillInTheBlanksFields");
+
+    const optionsInput = document.getElementById("optionsInput");
+    const optionsJson = document.getElementById("optionsJson");
+    const correctAnswerInput = document.getElementById("correctAnswerInput");
+
+    const codeSnippetInput = document.getElementById("codeSnippetInput");
+    const blankAnswersInput = document.getElementById("blankAnswersInput");
+    const blankAnswersJson = document.getElementById("blankAnswersJson");
+
+    const questionEditor = new Quill("#questionEditor", {
+        theme: "snow",
+        modules: {
+            toolbar: "#questionToolbar"
+        },
+        placeholder: "Write question instructions here..."
+    });
+
+    function syncQuestionContent() {
+        const questionText = questionEditor.getText().trim();
+        if (questionText.length === 0) {
+            questionTextInput.value = "";
+        } else {
+            questionTextInput.value = questionEditor.root.innerHTML;
+        }
+    }
+
+    function setQuestionContent(html) {
+        questionEditor.setText("");
+        if (html && html.trim().length > 0) {
+            questionEditor.clipboard.dangerouslyPasteHTML(html);
+        }
+        syncQuestionContent();
+    }
+
+    questionEditor.on("text-change", syncQuestionContent);
+    setQuestionContent(questionTextInput.value);
+
+    function getOptions() {
+        return optionsInput.value
+            .split("\n")
+            .map(option => option.trim())
+            .filter(option => option.length > 0);
+    }
+
+    function updateQuestionTypeFields() {
+        const questionType = questionTypeInput.value;
+        if (questionType === "MultipleChoice") {
+            multipleChoiceFields.classList.remove("hidden");
+            fillInTheBlanksFields.classList.add("hidden");
+        } else {
+            multipleChoiceFields.classList.add("hidden");
+            fillInTheBlanksFields.classList.remove("hidden");
+        }
+    }
+
+    questionTypeInput.addEventListener("change", updateQuestionTypeFields);
+    updateQuestionTypeFields();
+
+    function updateOptions() {
+        const options = getOptions();
+        const previousAnswer = correctAnswerInput.value;
+
+        optionsJson.value = JSON.stringify(options);
+
+        correctAnswerInput.innerHTML =
+            '<option value="" class="bg-slate-900">Select the correct answer</option>';
+
+        options.forEach(option => {
+            const optionElement = document.createElement("option");
+            optionElement.value = option;
+            optionElement.textContent = option;
+            optionElement.className = "bg-slate-900";
+            correctAnswerInput.appendChild(optionElement);
+        });
+
+        if (options.includes(previousAnswer)) {
+            correctAnswerInput.value = previousAnswer;
+        }
+    }
+
+    function updateBlankAnswers() {
+        const answers = blankAnswersInput.value
+            .split("\n")
+            .map(answer => answer.trim())
+            .filter(answer => answer.length > 0);
+
+        blankAnswersJson.value = JSON.stringify(answers);
+    }
+
+    blankAnswersInput.addEventListener("input", updateBlankAnswers);
+
+    function clearValidationMessages() {
+        questionForm.querySelectorAll("[data-valmsg-for]").forEach(element => {
+            element.textContent = "";
+            element.classList.remove("field-validation-error");
+            element.classList.add("field-validation-valid");
+        });
+
+        const summary = questionForm.querySelector('[data-valmsg-summary="true"]');
+        if (summary) {
+            summary.innerHTML = "";
+            summary.classList.remove("validation-summary-errors");
+            summary.classList.add("validation-summary-valid");
+        }
+
+        questionForm.querySelectorAll(".input-validation-error").forEach(element => {
+            element.classList.remove("input-validation-error");
+        });
+    }
+
+    optionsInput.addEventListener("input", updateOptions);
+
+    async function openCreateModal() {
+        clearValidationMessages();
+        questionForm.action = createUrl;
+        questionForm.reset();
+
+        // Restore the initial dropdown selections, if the page has any.
+        await setLessonDropdowns(
+            initialLearningPathId,
+            initialUnitId,
+            initialLessonId
+        );
+
+        questionTypeInput.value = "MultipleChoice";
+        updateQuestionTypeFields();
+        setQuestionContent("");
+
+        optionsInput.value = "";
+        optionsJson.value = "[]";
+        correctAnswerInput.innerHTML =
+            '<option value="" class="bg-slate-900">Select the correct answer</option>';
+
+        codeSnippetInput.value = "";
+        blankAnswersInput.value = "";
+        blankAnswersJson.value = "[]";
+
+        document.getElementById("questionModalTitle").textContent = "Create Exercise Question";
+        questionModal.classList.remove('hidden');
+    }
+
+    function closeQuestionModal() {
+        questionModal.classList.add('hidden');
+    }
+
+    
+    document.querySelectorAll("[data-edit]").forEach(button => {
+        button.addEventListener("click", async () => {
+            clearValidationMessages();
+
+            const id = button.dataset.id;
+            questionForm.action = `${editBaseUrl}/${id}`;
+
+            document.getElementById("questionModalTitle").textContent = "Edit Exercise Question";
+
+            // Load and select the existing Learning Path, Unit, and Lesson.
+            await setLessonDropdowns(
+                button.dataset.learningPathId,
+                button.dataset.unitId,
+                button.dataset.lessonId
+            );
+
+            questionTypeInput.value = button.dataset.questionType || "MultipleChoice";
+            updateQuestionTypeFields();
+
+            setQuestionContent(button.dataset.question || "");
+
+            let savedOptions = [];
+            try {
+                savedOptions = JSON.parse(button.dataset.options || "[]");
+                if (!Array.isArray(savedOptions)) savedOptions = [];
+            } catch {
+                savedOptions = [];
+            }
+
+            optionsInput.value = savedOptions.join("\n");
+            updateOptions();
+            correctAnswerInput.value = button.dataset.correctAnswer || "";
+
+            codeSnippetInput.value = button.dataset.codeSnippet || "";
+
+            let savedBlankAnswers = [];
+            try {
+                savedBlankAnswers = JSON.parse(button.dataset.blankAnswers || "[]");
+                if (!Array.isArray(savedBlankAnswers)) savedBlankAnswers = [];
+            } catch {
+                savedBlankAnswers = [];
+            }
+
+            blankAnswersInput.value = savedBlankAnswers.join("\n");
+            updateBlankAnswers();
+
+            questionModal.classList.remove('hidden');
+        });
+    });
+
+
+    questionForm.addEventListener("submit", () => {
+        syncQuestionContent();
+        if (questionTypeInput.value === "MultipleChoice") {
+            updateOptions();
+        } else if (questionTypeInput.value === "FillInTheBlanks") {
+            updateBlankAnswers();
+        }
+    });
+
+    questionModal.addEventListener("click", event => {
+        if (event.target === questionModal) {
+            closeQuestionModal();
+        }
+    });
+
+    const reopenModal = @(reopenModal ? "true" : "false");
+    const modalIsEdit = @(modalIsEdit ? "true" : "false");
+    const failedId = @failedId;
+
+    const failedQuestionType =
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        ViewData.ModelState["QuestionType"]?.AttemptedValue
+        ?? "MultipleChoice"
+    ));
+
+    const failedCorrectAnswer =
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(failedCorrectAnswer));
+
+    function restoreFailedFields() {
+        questionTypeInput.value = failedQuestionType;
+        updateQuestionTypeFields();
+
+        let savedOptions = [];
+        try {
+            savedOptions = JSON.parse(optionsJson.value || "[]");
+            if (!Array.isArray(savedOptions)) savedOptions = [];
+        } catch {
+            savedOptions = [];
+        }
+
+        optionsInput.value = savedOptions.join("\n");
+        updateOptions();
+        correctAnswerInput.value = failedCorrectAnswer;
+
+        const attemptedCodeSnippet =
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                ViewData.ModelState["CodeSnippet"]?.AttemptedValue ?? ""
+            ));
+
+        const attemptedBlankAnswers =
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                ViewData.ModelState["BlankAnswers"]?.AttemptedValue ?? "[]"
+            ));
+
+        codeSnippetInput.value = attemptedCodeSnippet;
+
+        let savedBlankAnswers = [];
+        try {
+            savedBlankAnswers = JSON.parse(attemptedBlankAnswers);
+            if (!Array.isArray(savedBlankAnswers)) savedBlankAnswers = [];
+        } catch {
+            savedBlankAnswers = [];
+        }
+
+        blankAnswersInput.value = savedBlankAnswers.join("\n");
+        updateBlankAnswers();
+    }
+
+    (async function () {
+        if (reopenModal) {
+            if (modalIsEdit) {
+                questionForm.action = `${editBaseUrl}/${failedId}`;
+                document.getElementById("questionModalTitle").textContent = "Edit Exercise Question";
+            } else {
+                questionForm.action = createUrl;
+                document.getElementById("questionModalTitle").textContent = "Create Exercise Question";
+            }
+
+            // Restore the Learning Path, Unit, and Lesson selections.
+            await setLessonDropdowns(
+                initialLearningPathId,
+                initialUnitId,
+                initialLessonId
+            );
+
+            restoreFailedFields();
+            questionModal.classList.remove('hidden');
+        }
+    })();
+
+    const selectedLessonId = @selectedLessonId;
+    if (selectedLessonId > 0) {
+        const targetSection = document.getElementById(`lesson-${selectedLessonId}`);
+        if (targetSection) {
+            setTimeout(() => {
+                targetSection.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }, 100);
+        }
+    }
+
+    document.querySelectorAll('[data-navigation-url]').forEach(row => {
+        row.addEventListener('click', event => {
+            if (event.target.closest('button, a, input, select, textarea')) {
+                return;
+            }
+            window.location.href = row.dataset.navigationUrl;
+        });
+    });
+</script>

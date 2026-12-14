@@ -11,7 +11,13 @@ namespace Code123.Models
         [StringLength(120, ErrorMessage = "Title must be 120 characters or fewer.")]
         public string Title { get; set; } = string.Empty;
 
+<<<<<<< HEAD
         public string? Description { get; set; }
+=======
+        [Required(ErrorMessage = "Enter a description.")]
+        [StringLength(2000, ErrorMessage = "Description must be 2,000 characters or fewer.")]
+        public string Description { get; set; } = string.Empty;
+>>>>>>> debug
 
         public string Level { get; set; } = "Beginner"; 
 

@@ -1,0 +1,406 @@
+﻿@model IEnumerable<Code123.Models.UnitModel>
+
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Units";
+    ViewData["Active"] = "units";
+    Layout = "~/Views/Admin/Shared/_AdminLayout.cshtml";
+
+    var groups = Model
+        .GroupBy(unit => new
+        {
+            unit.LearningPathId,
+            LearningPathTitle = unit.LearningPathsModel?.Title
+                ?? "Unknown Learning Path"
+        })
+        .OrderBy(group => group.Key.LearningPathId);
+
+    bool reopenModal = ViewBag.OpenModal == true;
+    bool modalIsEdit = ViewBag.ModalIsEdit == true;
+    int failedId = ViewBag.FailedId is int id ? id : 0;
+
+    int selectedLearningPathId =
+        ViewBag.SelectedLearningPathId is int pathId ? pathId : 0;
+
+    string? selectedLearningPathTitle =
+        ViewBag.SelectedLearningPathTitle as string;
+
+    var input = "mt-2 block w-full rounded-2xl border border-sky-500/20 bg-slate-900/80 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400 shadow-inner";
+    var label = "block text-sm font-bold text-white mb-1";
+    var error = "mt-1.5 block text-xs font-medium text-rose-400";
+}
+
+<!-- Page Header & Action Bar -->
+<div class="mb-8 pt-10 sm:pt-12 flex flex-wrap items-center justify-between gap-4">
+    <div>
+        <h1 class="text-4xl font-extrabold text-white tracking-wide drop-shadow-[0_0_20px_rgba(255,255,255,0.5)]">
+            Units
+        </h1>
+        <p class="mt-1 text-slate-300 text-sm">
+            Organize lesson into sequential units within each learning path
+        </p>
+    </div>
+
+    <button type="button"
+            onclick="openCreateModal()"
+            class="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all">
+        + Add Unit
+    </button>
+</div>
+
+@if (selectedLearningPathId > 0)
+{
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-slate-900/80 backdrop-blur-md p-4 shadow-lg">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                Currently viewing Learning Path
+            </p>
+            <p class="mt-1 font-bold text-white text-base">
+                @selectedLearningPathTitle
+            </p>
+        </div>
+
+        <a asp-area="Admin"
+           asp-controller="Units"
+           asp-action="Index"
+           class="text-sm font-medium text-sky-300 hover:text-sky-200 transition-colors">
+            View all units
+        </a>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md px-6 py-12 text-center text-slate-400 shadow-xl">
+        Nothing here yet. Create your first unit.
+    </div>
+}
+else
+{
+    @foreach (var group in groups)
+    {
+        string lpTitle = group.Key.LearningPathTitle;
+        string iconLetter = !string.IsNullOrEmpty(lpTitle) ? lpTitle.Substring(0, 1).ToUpper() : "C";
+        string avatarBg = lpTitle?.Contains("Python") == true ? "bg-purple-500/30 border-purple-400/40 text-purple-300" :
+                          lpTitle?.Contains("Java") == true ? "bg-amber-500/30 border-amber-400/40 text-amber-300" :
+                          "bg-sky-500/30 border-sky-400/40 text-sky-300";
+
+        <section id="learning-path-@group.Key.LearningPathId" class="mb-10 scroll-mt-6">
+            <!-- Learning Path Indicator Header -->
+            <div class="mb-4 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border @avatarBg shadow-md">
+                    @iconLetter
+                </div>
+                <h2 class="text-xl font-bold text-white">
+                    @group.Key.LearningPathTitle
+                </h2>
+            </div>
+
+            <!-- Units Data Table Container -->
+            <div class="overflow-x-auto rounded-2xl border border-sky-500/20 bg-slate-900/60 backdrop-blur-md shadow-xl">
+                <table class="min-w-full divide-y divide-slate-800/60 text-sm text-slate-200">
+                    <thead class="border-b border-sky-500/20 bg-slate-950/40 text-slate-400 text-left">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold w-24">Order</th>
+                            <th class="px-6 py-4 font-semibold">Unit</th>
+                            <th class="px-6 py-4 font-semibold">Lessons</th>
+                            <th class="px-6 py-4 text-right font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-slate-800/60">
+                        @foreach (var unit in group.OrderBy(u => u.OrderIndex))
+                        {
+                            <tr class="cursor-pointer hover:bg-slate-800/30 transition-colors"
+                                data-navigation-url="@Url.Action("Index", "Lessons", new { area = "Admin", unitId = unit.Id })">
+                                
+                                <!-- Order Index -->
+                                <td class="px-6 py-4 text-slate-400 font-medium">@unit.OrderIndex</td>
+
+                                <!-- Unit Title & Description -->
+                                <td class="px-6 py-4">
+                                    <p class="font-bold text-white text-base">@unit.Title</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Explore unit curriculum and materials</p>
+                                </td>
+
+                                <!-- Lessons Badge Count -->
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-300 font-bold text-xs shadow-md">
+                                        @unit.LessonsModel.Count
+                                    </span>
+                                </td>
+
+                                <!-- Actions Icons (View, Edit, Delete) -->
+                                <td class="px-6 py-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <!-- View / Lessons Link -->
+                                        <a href="@Url.Action("Index", "Lessons", new { area = "Admin", unitId = unit.Id })"
+                                           aria-label="View Lessons"
+                                           class="p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors" title="View Lessons">
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                        </a>
+
+                                        <!-- Edit Button -->
+                                        <button type="button"
+                                                aria-label="Edit Unit"
+                                                class="p-2 rounded-lg text-sky-400 hover:bg-sky-500/10 hover:text-sky-300 transition-colors"
+                                                title="Edit Unit"
+                                                data-edit
+                                                data-id="@unit.Id"
+                                                data-learning-path-id="@unit.LearningPathId"
+                                                data-title="@unit.Title"
+                                                data-order="@unit.OrderIndex">
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                                            </svg>
+                                        </button>
+
+                                        <!-- Delete Button -->
+                                        <button type="button"
+                                                aria-label="Delete Unit"
+                                                data-delete-url="@Url.Action("Delete", "Units", new { area = "Admin", id = unit.Id })"
+                                                data-delete-name="@unit.Title"
+                                                class="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
+                                                title="Delete Unit">
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+<!-- Custom Modal Overlay with Floating Graphics -->
+<div id="unitModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden">
+    
+    <!-- Modal Dialog Box Container -->
+    <div class="relative w-full max-w-2xl rounded-3xl border border-sky-300/60 bg-[#202325]/95 text-white shadow-[0_20px_50px_rgba(0,0,0,0.65)] my-8">
+
+        <!-- Top-Left UFO Graphic -->
+        <img src="~/images/ufo-form.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -left-16 -top-14 z-30 w-36 select-none drop-shadow-[0_10px_25px_rgba(56,189,248,0.35)] sm:-left-20 sm:-top-16 sm:w-44" />
+
+        <!-- Bottom-Right Running Astronaut Graphic -->
+        <img src="~/images/astronaut-running.png"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute -bottom-12 -right-16 z-30 w-32 select-none drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:-bottom-14 sm:-right-22 sm:w-40" />
+
+        <!-- Modal Header -->
+        <div class="relative z-10 flex items-center justify-between border-b border-sky-500/20 px-8 py-6 bg-slate-950/40 rounded-t-3xl">
+            <div>
+                <h2 id="modalTitle" class="text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]">
+                    Add Unit
+                </h2>
+                <p id="modalDescription" class="mt-1 text-sm text-slate-300">
+                    Fill in the details to add a unit to the learning path.
+                </p>
+            </div>
+
+            <button type="button"
+                    onclick="closeUnitModal()"
+                    class="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                    aria-label="Close modal">
+                ✕
+            </button>
+        </div>
+
+        <!-- Modal Form -->
+        <form id="unitForm"
+              action="@Url.Action("Create", "Units", new { area = "Admin" })"
+              method="post"
+              class="relative z-10 space-y-5 p-8 sm:p-10">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="FirstOrDefault()!.Id" id="Id" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
+            </div>
+
+            <!-- Form Fields -->
+            <div class="space-y-5">
+                <div>
+                    <label asp-for="@(new Code123.Models.UnitModel().LearningPathId)" class="@label">Learning Path</label>
+                    <select id="LearningPathId" name="LearningPathId"
+                            asp-items="ViewBag.LearningPathId"
+                            class="@input">
+                        <option value="" class="bg-slate-900 text-white">Select a learning path</option>
+                    </select>
+                    <span asp-validation-for="@(new Code123.Models.UnitModel().LearningPathId)" class="@error"></span>
+                </div>
+
+                <div>
+                    <label asp-for="@(new Code123.Models.UnitModel().Title)" class="@label">Unit Title</label>
+                    <input id="Title" name="Title"
+                           maxlength="100"
+                           placeholder="e.g. Introduction to Java"
+                           class="@input" />
+                    <span asp-validation-for="@(new Code123.Models.UnitModel().Title)" class="@error"></span>
+                </div>
+
+                <div>
+                    <label asp-for="@(new Code123.Models.UnitModel().OrderIndex)" class="@label">Sequence Order</label>
+                    <input id="OrderIndex" name="OrderIndex"
+                           type="number"
+                           min="1"
+                           class="@input" />
+                    <span asp-validation-for="@(new Code123.Models.UnitModel().OrderIndex)" class="@error"></span>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-end gap-4 border-t border-slate-800 pt-5 mt-4">
+                <a href="javascript:void(0)"
+                   onclick="closeUnitModal()"
+                   class="rounded-full bg-[#6c92b0] px-8 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#5b809d]">
+                    Cancel
+                </a>
+
+                <button id="submitButton"
+                        type="submit"
+                        class="rounded-full bg-white px-7 py-2.5 text-sm font-bold text-slate-900 shadow-md transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white/50">
+                    Create Unit
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const unitModal = document.getElementById('unitModal');
+    const unitForm = document.getElementById('unitForm');
+
+    const createUrl = '@Url.Action("Create", "Units", new { area = "Admin" })';
+    const editBaseUrl = '@Url.Action("Edit", "Units", new { area = "Admin" })';
+
+    function clearValidationMessages() {
+        unitForm.querySelectorAll('[data-valmsg-for]').forEach(element => {
+            element.textContent = '';
+            element.classList.remove('field-validation-error');
+            element.classList.add('field-validation-valid');
+        });
+
+        const summary = unitForm.querySelector('[data-valmsg-summary="true"]');
+        if (summary) {
+            summary.innerHTML = '';
+            summary.classList.remove('validation-summary-errors');
+            summary.classList.add('validation-summary-valid');
+        }
+    }
+
+    function openCreateModal() {
+        unitForm.reset();
+        clearValidationMessages();
+
+        unitForm.action = createUrl;
+
+        const selectedLearningPathId = @selectedLearningPathId;
+        const lpSelect = document.getElementById('LearningPathId');
+        if (lpSelect) {
+            lpSelect.value = selectedLearningPathId > 0 ? selectedLearningPathId.toString() : '';
+        }
+
+        const titleInput = document.getElementById('Title');
+        if (titleInput) titleInput.value = '';
+
+        const orderInput = document.getElementById('OrderIndex');
+        if (orderInput) orderInput.value = '1';
+
+        document.getElementById('modalTitle').textContent = 'Add Unit';
+        document.getElementById('modalDescription').textContent = 'Fill in the details to add a unit to the learning path.';
+        document.getElementById('submitButton').textContent = 'Create Unit';
+
+        unitModal.classList.remove('hidden');
+    }
+
+    function closeUnitModal() {
+        unitModal.classList.add('hidden');
+    }
+
+    document.querySelectorAll('[data-edit]').forEach(button => {
+        button.addEventListener('click', function (e) {
+            e.stopPropagation();
+            clearValidationMessages();
+
+            const id = this.dataset.id;
+            unitForm.action = `${editBaseUrl}/${id}`;
+
+            const idInput = document.getElementById('Id');
+            if (idInput) idInput.value = id;
+
+            const lpSelect = document.getElementById('LearningPathId');
+            if (lpSelect) lpSelect.value = this.dataset.learningPathId;
+
+            const titleInput = document.getElementById('Title');
+            if (titleInput) titleInput.value = this.dataset.title;
+
+            const orderInput = document.getElementById('OrderIndex');
+            if (orderInput) orderInput.value = this.dataset.order;
+
+            document.getElementById('modalTitle').textContent = 'Edit Unit';
+            document.getElementById('modalDescription').textContent = 'Update the details and save your changes.';
+            document.getElementById('submitButton').textContent = 'Save Changes';
+
+            unitModal.classList.remove('hidden');
+        });
+    });
+
+    unitModal.addEventListener('click', function (event) {
+        if (event.target === unitModal) {
+            closeUnitModal();
+        }
+    });
+
+    const reopenModal = @(reopenModal ? "true" : "false");
+    const modalIsEdit = @(modalIsEdit ? "true" : "false");
+    const failedId = @failedId;
+
+    if (reopenModal) {
+        if (modalIsEdit) {
+            unitForm.action = `${editBaseUrl}/${failedId}`;
+            document.getElementById('modalTitle').textContent = 'Edit Unit';
+            document.getElementById('modalDescription').textContent = 'Update the details and save your changes.';
+            document.getElementById('submitButton').textContent = 'Save Changes';
+        } else {
+            unitForm.action = createUrl;
+            document.getElementById('modalTitle').textContent = 'Add Unit';
+            document.getElementById('modalDescription').textContent = 'Fill in the details to add a unit to the learning path.';
+            document.getElementById('submitButton').textContent = 'Create Unit';
+        }
+
+        unitModal.classList.remove('hidden');
+    }
+
+    const selectedLearningPathId = @selectedLearningPathId;
+    if (selectedLearningPathId > 0) {
+        const targetSection = document.getElementById(`learning-path-${selectedLearningPathId}`);
+        if (targetSection) {
+            setTimeout(() => {
+                targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+    }
+
+    document.querySelectorAll('[data-navigation-url]').forEach(row => {
+        row.addEventListener('click', event => {
+            if (event.target.closest('button, a, input, select, textarea')) {
+                return;
+            }
+            window.location.href = row.dataset.navigationUrl;
+        });
+    });
+</script>

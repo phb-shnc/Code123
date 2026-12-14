@@ -19,8 +19,10 @@ namespace Code123.Models
         [DataType(DataType.MultilineText)]
         public string Content { get; set; } = string.Empty;
 
-        [BindNever, ValidateNever]public UnitModel? UnitsModel { get; set; }
-        [BindNever, ValidateNever]public ICollection<ExerciseQuestionModel> ExerciseQuestions { get; set; } = [];
+        [BindNever, ValidateNever] public UnitModel? UnitsModel { get; set; }
+        [BindNever, ValidateNever] public ICollection<ExerciseQuestionModel> ExerciseQuestions { get; set; } = [];
+
+        [BindNever, ValidateNever] public ICollection<StudentProgressModel> StudentProgress { get; set; } = [];
 
 
 

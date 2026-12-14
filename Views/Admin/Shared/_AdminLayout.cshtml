@@ -1,0 +1,504 @@
+@{
+    var path = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
+
+    var active = ViewData["Active"] as string ?? "";
+
+    if (path.StartsWith("/admin/dashboard") || path == "/admin")
+        active = "dashboard";
+    else if (path.StartsWith("/admin/learningpaths"))
+        active = "paths";
+    else if (path.StartsWith("/admin/units"))
+        active = "units";
+    else if (path.StartsWith("/admin/lessons"))
+        active = "lessons";
+    else if (path.StartsWith("/admin/exercisequestions"))
+        active = "exercises";
+    else if (path.StartsWith("/admin/users"))
+        active = "users";
+
+    var nav = new (string Key, string Label, string Href, string Icon)[]
+    {
+        ("dashboard", "Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" }) ?? "/Admin/Dashboard", "M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"),
+        ("paths", "Learning Paths", Url.Action("Index", "LearningPaths", new { area = "Admin" }) ?? "/Admin/LearningPaths", "M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"),
+        ("units", "Units", Url.Action("Index", "Units", new { area = "Admin" }) ?? "/Admin/Units", "M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"),
+        ("lessons", "Lessons", Url.Action("Index", "Lessons", new { area = "Admin" }) ?? "/Admin/Lessons", "M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"),
+        ("exercises", "Exercises and Questions", Url.Action("Index", "ExerciseQuestions", new { area = "Admin" }) ?? "/Admin/ExerciseQuestions", "M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"),
+        ("users", "Users", Url.Action("Index", "Users", new { area = "Admin" }) ?? "/Admin/Users", "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"),
+    };
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] ?? "Admin") - Code123 Admin</title>
+    <link rel="icon" type="image/png" href="~/images/codequest-favicon.png" asp-append-version="true" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Hanken Grotesk"', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body.admin-body {
+            background: #090d16 url('/images/bg-splash.jpg') no-repeat center center fixed !important;
+            background-size: cover !important;
+            color: #ffffff;
+        }
+        .admin-sidebar {
+            background: rgba(15, 28, 54, 0.75);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-right: 1px solid rgba(56, 189, 248, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        .nav-item-pill {
+            transition: all 0.2s ease;
+        }
+        .nav-item-active {
+            background: rgba(15, 28, 54, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        .sidebar-astronaut {
+            position: fixed;
+            left: calc(16rem - 125px);
+            top: auto;
+            bottom: 0;
+            transform: none;
+            width: 250px;
+            max-width: none;
+            height: auto;
+            pointer-events: none;
+            opacity: 0.75;
+            z-index: 25;
+            filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.2));
+        }
+
+        .admin-main {
+            position: relative;
+            z-index: 30;
+            padding-top: 84px;
+        }
+
+        .admin-topbar {
+            position: fixed;
+            top: 0;
+            left: 16rem;
+            right: 0;
+            z-index: 40;
+            background: rgba(9, 13, 22, 0.75);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .admin-mobile-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+        }
+
+        @@media (max-width: 767px) {
+            .admin-topbar {
+                display: none;
+            }
+
+            .admin-main {
+                padding-top: 56px;
+            }
+        }
+        .input-validation-error { border-color: #b91c1c; background-color: #fef2f2; }
+    </style>
+</head>
+<body class="min-h-screen admin-body font-sans antialiased">
+
+<!-- Mobile Header -->
+<header class="admin-mobile-header flex items-center justify-between border-b border-sky-500/20 bg-slate-900/90 px-4 py-3 backdrop-blur-md md:hidden">
+
+    <!-- Logo -->
+    <div class="flex items-center">
+        <img src="~/images/codequest-stacked-logo.png"
+             alt="CodeQuest"
+             class="h-9 w-auto" />
+    </div>
+
+    <!-- Mobile Header Controls -->
+    <div class="flex items-center gap-2">
+
+        <!-- Profile Popup -->
+        <button type="button"
+                id="mobileProfilePopupTrigger"
+                title="View Profile"
+                aria-label="View Profile"
+                aria-haspopup="dialog"
+                aria-controls="profilePopup"
+                class="flex h-9 w-9 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
+
+            <svg class="h-5 w-5"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+        </button>
+
+        <!-- Logout -->
+        <form asp-area=""
+              asp-controller="Auth"
+              asp-action="Logout"
+              method="post"
+              class="inline-flex">
+
+            <button type="submit"
+                    aria-label="Log out"
+                    class="flex h-9 w-9 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+
+                <svg class="h-5 w-5"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="2.5">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                </svg>
+            </button>
+        </form>
+
+        <!-- Navigation Toggle -->
+        <button type="button"
+                id="navToggle"
+                aria-label="Toggle navigation"
+                aria-controls="sidebar"
+                class="rounded-md p-2 text-slate-300 hover:bg-slate-800 focus:outline-none">
+
+            <svg class="h-6 w-6"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="1.5">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            </svg>
+        </button>
+
+    </div>
+</header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col admin-sidebar transition-transform md:translate-x-0 md:z-20">
+        
+        <!-- Stacked Logo Header -->
+        <div class="px-6 pt-6 pb-2 flex flex-col items-center text-center shrink-0">
+            <img src="~/images/codequest-stacked-logo.png" alt="CODE QUEST" class="w-36 h-auto" />
+        </div>
+        
+        <!-- Switch to Student Dashboard Link -->
+        <div class="px-6 pb-4 shrink-0">
+            <a href="/Student/Dashboard/Index"
+               class="flex items-center text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors">
+                <span class="mr-1.5 text-sm">&larr;</span> Switch to Student Dashboard
+            </a>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex-1 space-y-2 px-4 mt-1 overflow-y-auto pb-32" aria-label="Admin modules">
+            @foreach (var n in nav)
+            {
+                bool isActive = (active == n.Key);
+                <a href="@n.Href"
+                   class="nav-item-pill flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm font-medium @(isActive ? "nav-item-active text-sky-300 font-semibold" : "text-slate-300 hover:bg-slate-800/50 hover:text-white")"
+                   aria-current="@(isActive ? "page" : null)">
+                    <svg class="h-5 w-5 shrink-0 @(isActive ? "text-sky-400" : "text-slate-400")" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="@n.Icon" /></svg>
+                    @n.Label
+                </a>
+            }
+        </nav>
+
+    </aside>
+
+    <!-- Astronaut Decoration -->
+    <img src="~/images/astronaut.png"
+         alt="Astronaut"
+         class="sidebar-astronaut" />
+
+    <!-- Main Content Area with Global Header Bar -->
+    <main class="admin-main md:ml-64 flex flex-col min-h-screen">
+        <!-- Fixed Desktop Top Navigation -->
+        <div class="admin-topbar hidden md:block">
+
+            <header class="relative flex items-center justify-between px-8 pt-6 pb-2">
+                <div></div>
+
+                <!-- UFO Graphic -->
+                <div class="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2">
+                    <img src="~/images/ufo.png"
+                         alt="UFO Graphic"
+                         class="w-28 h-auto opacity-95 drop-shadow-[0_0_20px_rgba(56,189,248,0.6)]" />
+                </div>
+
+                <!-- Profile and Logout -->
+                <div class="ml-auto flex items-center gap-4">
+
+                    <!-- Profile Popup Button -->
+                    <button type="button"
+                            id="profilePopupTrigger"
+                            title="View Profile"
+                            aria-label="View Profile"
+                            aria-haspopup="dialog"
+                            aria-controls="profilePopup"
+                            class="flex h-10 w-10 items-center justify-center rounded-full border border-blue-400/40 bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-500">
+
+                        <svg class="h-5 w-5"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="2">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </button>
+
+                    <!-- Logout -->
+                    <form asp-area=""
+                          asp-controller="Auth"
+                          asp-action="Logout"
+                          method="post"
+                          class="inline-flex">
+
+                        <button type="submit"
+                                aria-label="Log out"
+                                class="flex h-10 w-10 items-center justify-center rounded-full border border-sky-500/30 bg-slate-900/60 text-white shadow-lg transition-all hover:border-sky-400 hover:bg-slate-800">
+
+                            <svg class="h-5 w-5 text-white"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="2.5">
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <div class="w-full border-b border-sky-500/20"></div>
+
+        </div>
+
+        <!-- Page Body Content -->
+        <div class="mx-auto max-w-6xl px-4 sm:px-8 w-full flex-1 pb-12">
+            <partial name="~/Views/Admin/Shared/_Alerts.cshtml" />
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Profile Popup -->
+    <div id="profilePopup"
+         class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="profilePopupTitle">
+
+        <div class="w-full max-w-md overflow-hidden rounded-2xl border border-sky-400/20 bg-slate-900 shadow-2xl shadow-black/50">
+
+            <!-- Popup Header -->
+            <div class="flex items-center justify-between border-b border-slate-700 px-6 py-5">
+
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                        Account Information
+                    </p>
+
+                    <h2 id="profilePopupTitle"
+                        class="mt-1 text-xl font-bold text-white">
+                        My Profile
+                    </h2>
+                </div>
+
+                <button type="button"
+                        id="closeProfilePopup"
+                        aria-label="Close profile popup"
+                        class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
+
+                    <svg class="h-5 w-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Profile Information -->
+            <div class="space-y-5 p-6">
+
+                <div class="flex items-center gap-4">
+
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-sky-400/30 bg-sky-500/20 text-sky-300">
+
+                        <svg class="h-7 w-7"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.7">
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+
+                    <div class="min-w-0">
+                        <h3 id="profileName"
+                            class="truncate text-lg font-bold text-white">
+                            Loading...
+                        </h3>
+
+                        <p id="profileUsername"
+                           class="truncate text-sm text-sky-400">
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-4 rounded-xl border border-slate-700 bg-slate-950/50 p-4">
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Email Address
+                        </p>
+
+                        <p id="profileEmail"
+                           class="mt-1 break-all text-sm text-slate-200">
+                            Loading...
+                        </p>
+                    </div>
+
+                    <div class="border-t border-slate-700 pt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Member Since
+                        </p>
+
+                        <p id="profileMemberSince"
+                           class="mt-1 text-sm text-slate-200">
+                            Loading...
+                        </p>
+                    </div>
+                </div>
+
+                <p id="profileError"
+                   class="hidden text-sm text-red-400"
+                   role="alert">
+                    Unable to load profile information. Please try again.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <partial name="~/Views/Admin/Shared/_DeleteModal.cshtml" />
+
+    <script>
+        document.getElementById('navToggle').addEventListener('click', function () {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        });
+    </script>
+
+        <script>
+            (() => {
+                const triggers = [
+                document.getElementById("profilePopupTrigger"),
+                document.getElementById("mobileProfilePopupTrigger")
+            ].filter(Boolean);
+
+            const popup = document.getElementById("profilePopup");
+            const closeButton = document.getElementById("closeProfilePopup");
+
+            if (triggers.length === 0 || !popup || !closeButton) {
+                return;
+            }
+
+            const profileUrl = '@(Url.Action("Details", "Profile", new { area = "Student" }))';
+                async function openProfilePopup() {
+                    popup.classList.remove("hidden");
+                    popup.classList.add("flex");
+
+                    document.getElementById("profileName").textContent = "Loading...";
+                    document.getElementById("profileUsername").textContent = "";
+                    document.getElementById("profileEmail").textContent = "Loading...";
+                    document.getElementById("profileMemberSince").textContent = "";
+                    document.getElementById("profileError").classList.add("hidden");
+
+                    try {
+                        const response = await fetch(profileUrl, {
+                            method: "GET",
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        });
+
+                        if (!response.ok) {
+                            throw new Error("Profile request failed.");
+                        }
+
+                        const data = await response.json();
+
+                        document.getElementById("profileName").textContent = data.name;
+                        document.getElementById("profileUsername").textContent = "@@" + data.username;
+                        document.getElementById("profileEmail").textContent = data.email;
+                        document.getElementById("profileMemberSince").textContent = data.memberSince;
+
+                    } catch (error) {
+                        document.getElementById("profileError").classList.remove("hidden");
+                        document.getElementById("profileName").textContent = "Profile unavailable";
+                        document.getElementById("profileEmail").textContent = "";
+                    }
+                }
+
+                function closeProfilePopup() {
+                    popup.classList.add("hidden");
+                    popup.classList.remove("flex");
+                }
+
+                triggers.forEach(trigger => {
+                    trigger.addEventListener("click", openProfilePopup);
+                });            
+                closeButton.addEventListener("click", closeProfilePopup);
+
+                popup.addEventListener("click", function (event) {
+                    if (event.target === popup) {
+                        closeProfilePopup();
+                    }
+                });
+
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape" && !popup.classList.contains("hidden")) {
+                        closeProfilePopup();
+                    }
+                });
+            })();
+        </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

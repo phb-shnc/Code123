@@ -1,0 +1,692 @@
+﻿@model Code123.Models.StudentLessonStudyViewModel
+
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+      rel="stylesheet" />
+
+@{
+    ViewData["Title"] = Model.LessonTitle;
+    ViewData["Active"] = "learning";
+    Layout = "~/Views/Student/Shared/_StudentLayout.cshtml";
+}
+
+<div class="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-4xl flex-col">
+
+    <!-- Top Navigation -->
+    <div class="flex shrink-0 items-center justify-between gap-3">
+
+        <a asp-area="Student"
+           asp-controller="LearningPath"
+           asp-action="Lessons"
+           asp-route-id="@Model.LearningPathId"
+           class="inline-flex items-center gap-2 text-sm font-semibold text-slate-400 transition-colors hover:text-sky-400">
+
+            <svg class="h-5 w-5"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+
+            Exit Lesson
+        </a>
+
+        <span class="truncate rounded-full border border-sky-400/20 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300">
+            @Model.UnitTitle
+        </span>
+    </div>
+
+    <!-- Lesson Progress -->
+    <section class="mt-6 shrink-0">
+
+        <div class="flex items-center justify-between gap-3">
+
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                    Coding Lesson
+                </p>
+
+                <h1 class="mt-1 text-lg font-bold text-white sm:text-xl">
+                    @Model.LessonTitle
+                </h1>
+            </div>
+
+            <span id="stepCounter"
+                  class="shrink-0 text-xs font-semibold text-slate-400">
+                Preparing lesson...
+            </span>
+        </div>
+
+        <div id="lessonProgress"
+             class="mt-5 flex gap-1.5"
+             role="progressbar"
+             aria-label="Lesson progress"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="0">
+        </div>
+
+        <p id="progressMessage"
+           class="mt-2 text-xs text-slate-500">
+            Work through each step to complete the lesson.
+        </p>
+    </section>
+
+    <!-- Previous Quiz Result Message -->
+    @if (TempData["QuizResult"] is string quizResult)
+    {
+        <div class="mt-4 shrink-0 rounded-xl border border-sky-400/20 bg-sky-500/10 p-3"
+             role="status">
+
+            <div class="flex items-center gap-2">
+
+                <svg class="h-5 w-5 shrink-0 text-sky-400"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.8">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13 16h-1v-4h-1m1-4h.008M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+
+                <p class="text-sm font-semibold text-white">
+                    Previous Quiz Result
+                </p>
+            </div>
+
+            <p class="mt-1 text-sm text-slate-300">
+                @quizResult
+            </p>
+        </div>
+    }
+
+    <!-- Interactive Lesson Screen -->
+    <section id="interactiveLesson"
+             class="mt-5 hidden min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-sky-500/20 bg-slate-900/80 shadow-xl shadow-black/20 backdrop-blur-md">
+
+        <!-- Step Header -->
+        <div class="flex shrink-0 items-center gap-3 border-b border-slate-700/70 px-5 py-4 sm:px-7">
+
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-400/20 bg-sky-500/10">
+                
+                <svg class="h-5 w-5 text-sky-400"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                </svg>
+            </div>
+
+            <div class="min-w-0 flex-1">
+                <p id="stepType"
+                   class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                    Learning Step
+                </p>
+
+                <h2 id="stepHeading"
+                    class="mt-1 break-words text-base font-bold text-white sm:text-lg">
+                    Lesson Content
+                </h2>
+            </div>
+        </div>
+
+        <!-- Step Content -->
+        <div class="flex min-h-0 flex-1 flex-col p-5 sm:p-7">
+
+            <div id="stepBodyContainer"
+                 class="min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-700/70 bg-slate-950/40 p-4 sm:p-6">
+
+                <div class="ql-snow">
+                    <div id="stepBody"
+                         class="ql-editor coding-step-content">
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Learning Tip -->
+            <div class="mt-3 flex shrink-0 items-center gap-2 text-xs text-slate-500">
+                
+                <svg class="h-4 w-4 shrink-0 text-amber-400"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 18.75a6.75 6.75 0 100-13.5 6.75 6.75 0 000 13.5zm0 0v2.25m-3-2.25h6M12 9v4m0 0l1.5-1.5M12 13l-1.5-1.5" />
+                </svg>
+
+                Take your time. Understand the concept before continuing.
+            </div>
+        </div>
+    </section>
+
+    <!-- Lesson Controls -->
+    <section id="lessonControls"
+             class="mt-auto hidden flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-700/70 bg-transparent py-4">
+
+        <button type="button"
+                id="previousStep"
+                disabled
+                class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-4 py-3 text-sm font-semibold text-slate-400 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-30">
+
+            <svg class="h-4 w-4"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+
+            Back
+        </button>
+
+        <div class="flex items-center gap-2">
+
+            <button type="button"
+                    id="nextStep"
+                    class="inline-flex items-center gap-2 rounded-xl border border-sky-300/40 bg-sky-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400">
+
+                Continue
+
+                <svg class="h-4 w-4"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="2">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+            </button>
+
+            <!-- Final Exercise Button -->
+            <a id="startExercise"
+               asp-area="Student"
+               asp-controller="LearningPath"
+               asp-action="Question"
+               asp-route-lessonId="@Model.LessonId"
+               asp-route-questionIndex="0"
+               class="hidden items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-500">
+
+                Start Exercise
+
+                <svg class="h-4 w-4"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="2">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+            </a>
+
+            <!-- Final Button When No Questions Exist -->
+            <a id="finishLesson"
+               asp-area="Student"
+               asp-controller="LearningPath"
+               asp-action="Lessons"
+               asp-route-id="@Model.LearningPathId"
+               class="hidden items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-600 px-5 py-3 text-sm font-bold text-white transition-all hover:bg-sky-500">
+
+                Finish Lesson
+
+                <svg class="h-4 w-4"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="2">
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M5 12.5l4.5 4.5L19 7" />
+                </svg>
+            </a>
+        </div>
+    </section>
+
+    <!-- Original Content Fallback -->
+    <section id="lessonFallback"
+             class="mt-6 rounded-2xl border border-sky-500/20 bg-slate-900/70 p-5 sm:p-8">
+
+        <div class="mb-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+                Lesson Material
+            </p>
+
+            <h2 class="mt-1 text-xl font-bold text-white">
+                @Model.LessonTitle
+            </h2>
+        </div>
+
+        <div class="ql-snow">
+            <div id="lessonSource"
+                 class="ql-editor coding-step-content">
+                @Html.Raw(Model.Content)
+            </div>
+        </div>
+
+        <div class="mt-6 border-t border-slate-700 pt-5">
+
+            @if (Model.QuestionCount > 0)
+            {
+                <a asp-area="Student"
+                   asp-controller="LearningPath"
+                   asp-action="Question"
+                   asp-route-lessonId="@Model.LessonId"
+                   asp-route-questionIndex="0"
+                   class="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-white">
+                    Start Exercise
+                </a>
+            }
+            else
+            {
+                <a asp-area="Student"
+                   asp-controller="LearningPath"
+                   asp-action="Lessons"
+                   asp-route-id="@Model.LearningPathId"
+                   class="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-white">
+                    Back to Lesson Map
+                </a>
+            }
+        </div>
+    </section>
+</div>
+
+<script>
+    (() => {
+        // DOM elements
+        const source = document.getElementById("lessonSource");
+        const fallback = document.getElementById("lessonFallback");
+
+        const lessonScreen = document.getElementById("interactiveLesson");
+        const controls = document.getElementById("lessonControls");
+
+        const stepHeading = document.getElementById("stepHeading");
+        const stepType = document.getElementById("stepType");
+        const stepBody = document.getElementById("stepBody");
+        const stepBodyContainer = document.getElementById("stepBodyContainer");
+
+        const progressBar = document.getElementById("lessonProgress");
+        const stepCounter = document.getElementById("stepCounter");
+        const progressMessage = document.getElementById("progressMessage");
+
+        const previousButton = document.getElementById("previousStep");
+        const nextButton = document.getElementById("nextStep");
+
+        const startExercise = document.getElementById("startExercise");
+        const finishLesson = document.getElementById("finishLesson");
+
+        const questionCount = @Model.QuestionCount;
+
+        if (!source || !lessonScreen || !stepBody) {
+            return;
+        }
+
+        // Remove empty Quill paragraphs while retaining text and media.
+        const sourceNodes = Array.from(source.children).filter(node => {
+            const hasText = node.textContent.trim().length > 0;
+            const hasMedia = node.querySelector("img, video, iframe");
+
+            return hasText || 
+                hasMedia ||
+                node.tagName.toLowerCase() === "pre";
+        });
+
+        function isHeading(node) {
+            return ["H1", "H2", "H3"].includes(node.tagName);
+        }
+
+        // Divides the lesson content into sections using Quill headings.
+        // Content without headings remains in a single section.
+        function buildSections(nodes) {
+            const hasHeadings = nodes.some(isHeading);
+            const sections = [];
+
+            if (!hasHeadings) {
+                sections.push({
+                    title: "Lesson Content",
+                    nodes: nodes
+                });
+
+                return sections;
+            }
+
+            let currentTitle = "Introduction";
+            let currentNodes = [];
+            let hasCurrentHeading = false;
+
+            function saveCurrentSection() {
+                if (currentNodes.length === 0 && !hasCurrentHeading) {
+                    return;
+                }
+
+                sections.push({
+                    title: currentTitle,
+                    nodes: currentNodes
+                });
+            }
+
+            nodes.forEach(node => {
+                if (!isHeading(node)) {
+                    currentNodes.push(node);
+                    return;
+                }
+
+                saveCurrentSection();
+
+                currentTitle = node.textContent.trim() || "New Concept";
+                currentNodes = [];
+                hasCurrentHeading = true;
+            });
+
+            saveCurrentSection();
+
+            return sections;
+        }
+
+        // Converts lesson sections into individual learning steps.
+        function buildSteps(sections) {
+            return sections.map(section => ({
+                title: section.title,
+                nodes: section.nodes
+            }));
+        }
+
+        let steps = buildSteps(sections);
+
+        if (steps.length === 0) {
+            steps = [{
+                title: "Lesson Introduction",
+                nodes: []
+            }];
+        }
+
+        let currentStep = 0;
+
+        // Updates the content, progress indicator, and navigation controls for the currently selected lesson step.
+        function renderStep() {
+            const step = steps[currentStep];
+
+            stepHeading.textContent = step.title;
+            stepType.textContent = `Learning Step ${currentStep + 1}`;
+
+            // Reuse the existing sanitized lesson content.
+            stepBody.replaceChildren();
+
+            if (step.nodes.length > 0) {
+                step.nodes.forEach(node => {
+                    stepBody.appendChild(node.cloneNode(true));
+                });
+            } else {
+                const message = document.createElement("p");
+
+                message.textContent =
+                    "No additional content is available in this section.";
+
+                stepBody.appendChild(message);
+            }
+
+            // Each new step starts at the top of its content.
+            stepBodyContainer.scrollTop = 0;
+
+            stepCounter.textContent =
+                `Step ${currentStep + 1} of ${steps.length}`;
+
+            const percentage = Math.round(
+                ((currentStep + 1) / steps.length) * 100
+            );
+
+            progressMessage.textContent =
+                currentStep === steps.length - 1
+                    ? "You've reached the final step!"
+                    : `${percentage}% of the lesson steps reached. Keep going!`;
+
+            progressBar.setAttribute("aria-valuenow", percentage.toString());
+            progressBar.setAttribute(
+                "aria-valuetext",
+                `Step ${currentStep + 1} of ${steps.length}`
+            );
+
+            updateProgressSegments();
+            updateNavigationControls();
+
+            // Rebuilds the segmented progress indicator.
+
+            function updateProgressSegments() {
+                progressBar.replaceChildren();
+
+                steps.forEach((_, index) => {
+
+                    const segment = document.createElement("div");
+
+                    segment.className =
+                        "h-2 flex-1 rounded-full transition-colors duration-300";
+
+                    if (index < currentStep) {
+                        segment.classList.add("bg-emerald-400");
+                    } else if (index === currentStep) {
+                        segment.classList.add("bg-sky-400");
+                    } else {
+                        segment.classList.add("bg-slate-700");
+                    }
+
+                    progressBar.appendChild(segment);
+                });
+
+                // Updates the previous, continue, and final lesson buttons.
+                function updateNavigationControls() {
+                    previousButton.disabled = currentStep === 0;
+
+                    const isLastStep = currentStep === steps.length - 1;
+
+                    nextButton.classList.toggle("hidden", isLastStep);
+                    
+                    startExercise.classList.toggle(
+                        "hidden",
+                        !isLastStep || questionCount <= 0
+                    );
+
+                    startExercise.classList.toggle(
+                        "inline-flex",
+                        isLastStep && questionCount > 0
+                    );
+
+                    finishLesson.classList.toggle(
+                        "hidden",
+                        !isLastStep || questionCount > 0
+                    );
+
+                    finishLesson.classList.toggle(
+                        "inline-flex",
+                        isLastStep && questionCount <= 0
+                    );
+                }
+
+                // Previous lesson step.
+                previousButton.addEventListener("click", () => {
+                    if (currentStep <= 0) {
+                        return;
+                    }
+
+                    currentStep--;
+                    renderStep();
+                });
+
+                // Next lesson step.
+                nextButton.addEventListener("click", () => {
+                    if (currentStep >= steps.length - 1) {
+                        return;
+                    }
+
+                    currentStep++;
+                    renderStep();
+                });
+
+            // Initialize the interactive lesson before hiding the fallback.
+            renderStep();
+
+            fallback.classList.add("hidden");
+            lessonScreen.classList.remove("hidden");
+            controls.classList.remove("hidden");
+
+        })();
+</script>
+
+<style>
+    .coding-step-content.ql-editor {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: visible;
+        overflow-x: hidden;
+        padding: 0;
+        color: #cbd5e1;
+        font-family: "Hanken Grotesk", system-ui, sans-serif;
+        font-size: 0.95rem;
+        line-height: 1.9;
+        overflow-wrap: anywhere;
+    }
+
+    .coding-step-content.ql-editor h1,
+    .coding-step-content.ql-editor h2,
+    .coding-step-content.ql-editor h3 {
+        margin-top: 1rem;
+        margin-bottom: 0.75rem;
+        color: #ffffff;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .coding-step-content.ql-editor h1 {
+        font-size: 1.6rem;
+    }
+
+    .coding-step-content.ql-editor h2 {
+        font-size: 1.35rem;
+    }
+
+    .coding-step-content.ql-editor h3 {
+        font-size: 1.15rem;
+    }
+
+    .coding-step-content.ql-editor p {
+        margin-top: 0.65rem;
+        margin-bottom: 0.65rem;
+        color: #cbd5e1;
+    }
+
+    .coding-step-content.ql-editor strong {
+        color: #f8fafc;
+        font-weight: 700;
+    }
+
+    .coding-step-content.ql-editor ul,
+    .coding-step-content.ql-editor ol {
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
+        padding-left: 1.75rem;
+    }
+
+    .coding-step-content.ql-editor li {
+        margin-bottom: 0.4rem;
+        padding-left: 0.3rem;
+        color: #cbd5e1;
+    }
+
+    .coding-step-content.ql-editor li::marker {
+        color: #38bdf8;
+    }
+
+    .coding-step-content.ql-editor code {
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 0.35rem;
+        background: rgba(14, 165, 233, 0.12);
+        padding: 0.15rem 0.4rem;
+        color: #7dd3fc;
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.88em;
+    }
+
+    .coding-step-content.ql-editor pre,
+    .coding-step-content.ql-editor .ql-syntax {
+        max-width: 100%;
+        overflow-x: auto;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 0.75rem;
+        background: #0b1220;
+        padding: 1rem;
+        color: #e2e8f0;
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.85rem;
+        line-height: 1.8;
+        white-space: pre;
+        overflow-wrap: normal;
+    }
+
+    .coding-step-content.ql-editor blockquote {
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #38bdf8;
+        border-radius: 0 0.5rem 0.5rem 0;
+        background: rgba(14, 165, 233, 0.08);
+        padding: 0.85rem 1rem;
+        color: #cbd5e1;
+    }
+
+    .coding-step-content.ql-editor a {
+        color: #7dd3fc;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .coding-step-content.ql-editor img {
+        display: block;
+        max-width: 100%;
+        max-height: 300px;
+        height: auto;
+        margin: 1rem auto;
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 0.75rem;
+        object-fit: contain;
+    }
+
+    .coding-step-content.ql-editor hr {
+        margin-top: 1.25rem;
+        margin-bottom: 1.25rem;
+        border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    @@media (max-width: 640px) {
+        .coding-step-content.ql-editor {
+            max-height: none;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+
+        .coding-step-content.ql-editor h1 {
+            font-size: 1.4rem;
+        }
+
+        .coding-step-content.ql-editor h2 {
+            font-size: 1.2rem;
+        }
+
+        .coding-step-content.ql-editor pre,
+        .coding-step-content.ql-editor .ql-syntax {
+            font-size: 0.78rem;
+            padding: 0.75rem;
+        }
+    }
+</style>
