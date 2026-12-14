@@ -5,10 +5,6 @@
     ViewData["Active"] = "learning";
     Layout = "~/Views/Student/Shared/_StudentLayout.cshtml";
 
-    string statusColor = Model.Passed
-        ? "emerald"
-        : "amber";
-
     string statusTitle = Model.Passed
         ? "Challenge Completed!"
         : "Keep Practicing!";
@@ -36,7 +32,6 @@
         <p class="mt-2 text-sm text-slate-400">
             @Model.LessonTitle
         </p>
-
     </div>
 
     <!-- Result Card -->
@@ -104,7 +99,6 @@
                 <p class="mt-2 text-xs text-slate-500">
                     Passing Score: @Model.PassingScore%
                 </p>
-
             </div>
 
             <!-- Score Progress -->
@@ -122,7 +116,6 @@
                     </div>
 
                 </div>
-
             </div>
 
             <!-- Answer Summary -->
@@ -137,7 +130,6 @@
                     <p class="mt-1 text-xs font-semibold text-slate-400">
                         Correct Answers
                     </p>
-
                 </div>
 
                 <div class="rounded-xl border border-red-400/20 bg-red-500/5 p-4 text-center">
@@ -149,9 +141,7 @@
                     <p class="mt-1 text-xs font-semibold text-slate-400">
                         Incorrect Answers
                     </p>
-
                 </div>
-
             </div>
 
             <p class="mt-3 text-center text-xs text-slate-500">
@@ -188,11 +178,8 @@
                         <span class="text-2xl font-extrabold text-amber-300">
                             +@Model.PointsEarned
                         </span>
-
                     </div>
-
                 </div>
-
             </div>
 
             <!-- Lesson Progress -->
@@ -205,7 +192,6 @@
                 <p class="mt-2 text-sm leading-6 text-slate-300">
                     @Model.ProgressMessage
                 </p>
-
             </div>
 
             <!-- Back to Learning Paths -->
@@ -213,7 +199,8 @@
 
                 <a asp-area="Student"
                    asp-controller="LearningPath"
-                   asp-action="Index"
+                   asp-action="Lessons"
+                   asp-route-id="@Model.LearningPathId"
                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/40 bg-sky-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-sky-500/20 transition-all hover:bg-sky-400 sm:w-auto">
 
                     Back to Learning Paths
@@ -229,11 +216,7 @@
                     </svg>
 
                 </a>
-
             </div>
-
         </div>
-
     </section>
-
 </div>

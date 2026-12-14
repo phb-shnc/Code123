@@ -1,8 +1,8 @@
-﻿
-@{
+﻿@{
     var path = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
     var active = ViewData["Active"] as string ?? "";
 
+    // Determine the active navigation item from the current URL.
     if (path.StartsWith("/student/dashboard"))
         active = "dashboard";
     else if (path.StartsWith("/student/learningpath"))
@@ -12,14 +12,27 @@
 
     var nav = new (string Key, string Label, string Href, string Icon, bool Enabled)[]
     {
-        ("dashboard", "Dashboard", "/Student/Dashboard",
-            "M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25", true),
-
-        ("learning", "Learning Paths", "/Student/LearningPath",
-            "M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z", true),
-
-        ("leaderboard", "Leaderboard", "/Student/Leaderboard",
-            "M8.25 6.75h7.5M8.25 10.5h7.5m-7.5 3.75h4.5M3.75 5.25A2.25 2.25 0 016 3h12a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0118 21H6a2.25 2.25 0 01-2.25-2.25V5.25z", true)
+        (
+            "dashboard", 
+            "Dashboard", 
+            "/Student/Dashboard",
+            "M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25",
+             true
+        ),
+        (
+            "learning", 
+            "Learning Paths", 
+            "/Student/LearningPath",
+            "M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z", 
+            true
+        ),
+        (
+            "leaderboard", 
+            "Leaderboard",
+            "/Student/Leaderboard",
+            "M8.25 6.75h7.5M8.25 10.5h7.5m-7.5 3.75h4.5M3.75 5.25A2.25 2.25 0 016 3h12a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0118 21H6a2.25 2.25 0 01-2.25-2.25V5.25z", 
+            true
+        )
     };
 
     var displayName = User.FindFirst("FullName")?.Value
@@ -62,7 +75,7 @@
                     }
                 }
             }
-        }
+        };
     </script>
 
     <style>
@@ -92,10 +105,7 @@
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
 
-        /*
-           The astronaut is outside the sidebar.
-           Its position lets it overlap the sidebar and main content.
-        */
+        /* Allows the astronaut to overlap the sidebar and main content. */
         .sidebar-astronaut {
             position: fixed;
             left: calc(16rem - 125px);
@@ -111,18 +121,13 @@
             filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.2));
         }
 
-        /*
-           Main content sits above the astronaut.
-           Transparent areas allow the astronaut to remain visible.
-        */
+        /* Keeps the main content above the astronaut image. */
         .student-main {
             position: relative;
             z-index: 30;
         }
 
-        /*
-           Fixed top navigation.
-        */
+        /* Keeps the mobile header fixed at the top of the screen. */
         .student-mobile-header {
             position: fixed;
             top: 0;
@@ -131,6 +136,7 @@
             z-index: 40;
         }
 
+        /* Positions the desktop header beside the sidebar. */
         .student-desktop-header {
             position: fixed;
             top: 0;
@@ -142,9 +148,7 @@
             -webkit-backdrop-filter: blur(14px);
         }
 
-        /*
-           Hide the floating astronaut on smaller screens.
-        */
+        /* Removes desktop-only decorations on smaller screens. */
         @@media (max-width: 767px) {
             .sidebar-astronaut {
                 display: none;
@@ -350,13 +354,14 @@
         </nav>
     </aside>
 
-    <!-- Astronaut is outside the sidebar to prevent clipping -->
+    <!-- Astronaut decoration is outside the sidebar to prevent clipping. -->
     <img src="~/images/astronaut.png"
          alt="Astronaut"
          class="sidebar-astronaut" />
 
     <!-- Main Content -->
     <main class="student-main min-h-screen md:ml-64">
+
         <!-- Fixed Desktop Header -->
         <div class="student-desktop-header hidden md:block">
 
@@ -394,7 +399,7 @@
                         </svg>
                     </button>
 
-                    <!-- Logout Icon -->
+                    <!-- Logout -->
                     <form asp-area=""
                           asp-controller="Auth"
                           asp-action="Logout"
@@ -543,6 +548,7 @@
         });
     </script>
 
+    <!-- Profile Popup Script -->
     <script>
         (() => {
             const triggers = [
@@ -583,7 +589,8 @@
                     const data = await response.json();
 
                     document.getElementById("profileName").textContent = data.name;
-                    document.getElementById("profileUsername").textContent = "@@" + data.username;                    document.getElementById("profileEmail").textContent = data.email;
+                    document.getElementById("profileUsername").textContent = "@@" + data.username;
+                    document.getElementById("profileEmail").textContent = data.email;
                     document.getElementById("profileMemberSince").textContent = data.memberSince;
 
                 } catch (error) {
@@ -600,7 +607,8 @@
 
             triggers.forEach(trigger => {
                 trigger.addEventListener("click", openProfilePopup);
-            });            
+            });          
+        
             closeButton.addEventListener("click", closeProfilePopup);
 
             popup.addEventListener("click", function (event) {
