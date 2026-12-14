@@ -1,15 +1,19 @@
 ﻿using Code123.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Code123.Controllers
 {
-    // Preview controller so you can click through every template.
-    // Views are looked up in Views/AdminViews/.
+    // Preview controller for admin learning-path templates.
+    // Redirects /admin/dashboard to the real Admin Dashboard Index view so MVC
+    // does not search for a non-existent Views/LearningPathForm/Dashboard.cshtml file.
     [Route("admin")]
+    [Authorize(Roles = "Admin")]
     public class LearningPathFormController : Controller
     {
         [HttpGet("dashboard")]
-        public IActionResult Dashboard() => View();
+        public IActionResult Dashboard() =>
+            RedirectToAction("Index", "Dashboard", new { area = "Admin" });
 
         [HttpGet("learning-paths")]
         public IActionResult LearningPaths() => View("List");
