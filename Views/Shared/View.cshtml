@@ -1,0 +1,30 @@
+﻿@model Code123.Models.ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="min-h-screen flex items-center justify-center bg-[#0b0714] text-white px-6">
+    <div class="max-w-lg w-full rounded-2xl border border-purple-500/30 bg-[#140e24] p-8 text-center shadow-xl">
+        <p class="text-xs font-semibold uppercase tracking-widest text-purple-300 mb-2">
+            System Malfunction
+        </p>
+        <h1 class="text-2xl font-bold mb-3">
+            Something went wrong on Code Quest.
+        </h1>
+        <p class="text-sm text-purple-100/80 mb-6">
+            An unexpected error occurred while processing your request. Please try again or return to the home screen.
+        </p>
+
+        @if (Model?.ShowRequestId == true)
+        {
+            <p class="text-xs text-purple-300/70 mb-6">
+                Request ID: <code class="font-mono">@Model.RequestId</code>
+            </p>
+        }
+
+        <a href="/"
+           class="inline-block rounded-lg bg-purple-600 hover:bg-purple-500 px-5 py-2.5 text-sm font-semibold text-white transition">
+            Return Home
+        </a>
+    </div>
+</div>

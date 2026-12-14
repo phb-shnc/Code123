@@ -23,11 +23,13 @@ namespace Code123
                 options.Cookie.IsEssential = true;
             });
 
-            // Configure Entity Framework and SQL Server
+            // Configure Entity Framework and SQL Server with transient fault resiliency
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+                options.UseSqlServer(
+                    builder.Configuration.GetConnectionString("DefaultConnection"),
+                    sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
-            // Configure Cookie AuAthentication
+            // Configure Cookie Authentication
             builder.Services
                 .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
