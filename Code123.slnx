@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../Code123.Tests/Code123.Tests.csproj" Id="71c4d913-eefb-4ca7-8cc5-7510171d4c63" />
   <Project Path="Code123.csproj" />
 </Solution>
