@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\appDev-finalProject\Code123.csproj" />
+    <ProjectReference Include="..\Code123.csproj" />
   </ItemGroup>
 
   <ItemGroup>
