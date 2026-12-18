@@ -1,5 +1,4 @@
-﻿
-namespace Code123.Models
+﻿namespace Code123.Models
 {
     public class StudentLessonMapViewModel
     {

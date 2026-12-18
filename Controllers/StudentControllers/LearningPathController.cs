@@ -20,7 +20,6 @@ namespace Code123.Areas.Student.Controllers
             _context = context;
         }
 
-
         // Display enrolled and available learning paths.
         [HttpGet]
         public async Task<IActionResult> Index()
@@ -113,7 +112,6 @@ namespace Code123.Areas.Student.Controllers
             var lessonIds = lessons
                 .Select(lesson => lesson.LessonId)
                 .ToList();
-
 
             if (lessonIds.Any())
             {

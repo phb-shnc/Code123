@@ -133,5 +133,3 @@ public class ExerciseQuestionModel : IEntity, IValidatableObject
         }
     }
 }
-
-

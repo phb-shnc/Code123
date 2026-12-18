@@ -24,8 +24,6 @@ namespace Code123.Models
 
         [BindNever, ValidateNever] public ICollection<StudentProgressModel> StudentProgress { get; set; } = [];
 
-
-
     }
 }
 

@@ -28,6 +28,4 @@ namespace Code123.RegistrationModels.ViewModels
         public string ConfirmPassword { get; set; } = string.Empty;
     }
 
-
-    
 }

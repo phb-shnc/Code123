@@ -13,5 +13,3 @@ namespace Code123.RegistrationModels.ViewModels
         public string Password { get; set; } = string.Empty;
     }
 }
-
-

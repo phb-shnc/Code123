@@ -1,5 +1,4 @@
-﻿
-using Code123.Controllers;
+﻿using Code123.Controllers;
 using Code123.Data;
 using Code123.Models;
 using Microsoft.AspNetCore.Authorization;

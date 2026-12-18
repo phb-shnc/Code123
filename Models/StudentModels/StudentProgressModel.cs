@@ -1,5 +1,4 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
@@ -9,9 +8,7 @@ namespace Code123.Models
     {
         [BindNever]
         public int Id { get; set; }
-
         public int UserId { get; set; }
-
         public int LessonId { get; set; }
 
         [Required]
