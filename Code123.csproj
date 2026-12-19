@@ -20,4 +20,8 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Remove="Code123.Tests/**/*.cs" />
+  </ItemGroup>
+
 </Project>
